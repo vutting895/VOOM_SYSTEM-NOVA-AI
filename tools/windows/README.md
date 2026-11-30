@@ -5,7 +5,7 @@
 - **Development source of truth:** `vutting895/VOOM_SYSTEM-NOVA-AI` on GitHub, with changes reviewed and committed through Git.
 - **Windows is a runtime host only:** keep the MT5 desktop terminal, a small bootstrap launcher, the Bridge runtime checkout, its isolated Python environment, and private tenant configuration.
 - **Do not edit application source in `C:\Program Files\voom_system` or `C:\Program Files\nova`.** Edit in a Git branch and merge through the repository workflow instead.
-- The launcher retrieves the Bridge from `main` each time it starts. It uses a shallow sparse checkout of `integrations/mt5-readonly-bridge/` and `tools/windows/` under `%LOCALAPPDATA%\VOOM_SYSTEM\runtime\repo`; the bootstrap refreshes its own copy from Git when that file changes on `main`.
+- The launcher retrieves the Bridge from `main` each time it starts. It uses a shallow sparse checkout of `integrations/mt5-readonly-bridge/` and `tools/windows/` under `%LOCALAPPDATA%\VOOM_SYSTEM\runtime\repo`; the bootstrap refreshes its own copy from the selected Git branch (default `main`).
 - The launcher refuses to overwrite a dirty runtime checkout, refuses unexpected Git remotes, and does not put secrets in Git, command-line arguments, or logs.
 
 ## What must remain on Windows
@@ -13,7 +13,7 @@
 1. The MT5 terminal logged in to the intended account. Cloudflare cannot run the Windows MT5 terminal.
 2. Git for Windows and Python 3.11 (64-bit).
 3. One bootstrap copy at `%LOCALAPPDATA%\VOOM_SYSTEM\run-bridge-from-git.ps1`.
-4. Tenant secrets under `%LOCALAPPDATA%\VOOM_SYSTEM\secrets\`: `mt5-tenant-id.txt` and `mt5-bridge-<tenant-id>.token`. These are private local files and must never be committed.
+4. Production tenant secrets under `%LOCALAPPDATA%\VOOM_SYSTEM\secrets\`; staging tenant secrets under `%LOCALAPPDATA%\VOOM_SYSTEM\secrets\staging\`. Each environment has its own `mt5-tenant-id.txt` and `mt5-bridge-<tenant-id>.token`. Never reuse a token between environments or commit these files.
 5. The generated runtime checkout and `.venv`, which the launcher refreshes from Git and reuses. They are runtime files, not the development workspace.
 
 ## One-time setup
@@ -28,8 +28,20 @@
 & "$env:LOCALAPPDATA\VOOM_SYSTEM\run-bridge-from-git.ps1"
 ```
 
-The first run clones the repository and installs Bridge dependencies if needed. Later runs update to the latest `main` commit and reinstall dependencies only when `requirements.txt` changes. It reports the commit used before starting `run-bridge.ps1`.
+The first run clones the selected branch and installs Bridge dependencies if needed. Later runs update to the latest commit on that same branch and reinstall dependencies only when `requirements.txt` changes. It reports the commit used before starting the selected runner.
 
+
+## Staging-only Windows run
+
+Staging uses separate local credentials and a separate relay. Create and provision staging credentials only under `%LOCALAPPDATA%\VOOM_SYSTEM\secrets\staging\`. Never reuse the production tenant ID or token.
+
+Run the bootstrap from the intended Windows user session and the reviewed staging branch:
+
+```powershell
+& "$env:LOCALAPPDATA\VOOM_SYSTEM\run-bridge-from-git.ps1" -Staging -Branch feature/staging-mcp-bridge-isolation-20261201
+```
+
+Staging binds only to `127.0.0.1:8788` and connects outbound to `wss://voom-mt5-bridge-relay-staging.suwapat787.workers.dev/connect`. It does not connect to the production relay. Provision the staging route only with `tools/windows/provision-mt5-relay-route-staging.ps1 -ConfirmSingleTenantRoute`; that helper targets only staging Workers and reads only the staging credential directory.
 ## Relay transport (no custom domain)
 
 The tenant-aware Bridge runner starts FastAPI only on 127.0.0.1:8787, then opens an authenticated outbound WSS session to https://voom-mt5-bridge-relay.suwapat787.workers.dev. This path does not use the voom.ai zone, a named Cloudflare Tunnel, a custom hostname, or a public inbound port. No local cloudflared process is needed for this Bridge path.
