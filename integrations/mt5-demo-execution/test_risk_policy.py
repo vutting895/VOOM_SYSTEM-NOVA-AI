@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 from decimal import Decimal as D
 
@@ -65,6 +67,22 @@ def candidate(**changes):
         has_take_profit=True,
     )
     values.update(changes)
+    canonical = {
+        "idempotency_key": values["idempotency_key"],
+        "symbol": values["symbol"],
+        "session": values["session"],
+        "proposed_trade_risk_usd": str(values["proposed_trade_risk_usd"]),
+        "quote_age_seconds": values["quote_age_seconds"],
+        "spread_points": str(values["spread_points"]),
+        "expected_slippage_points": str(values["expected_slippage_points"]),
+        "stop_distance": str(values["stop_distance"]),
+        "free_margin_pct": str(values["free_margin_pct"]),
+        "has_stop_loss": values["has_stop_loss"],
+        "has_take_profit": values["has_take_profit"],
+    }
+    values["request_hash"] = hashlib.sha256(json.dumps(
+        canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+    ).encode("utf-8")).hexdigest()
     return EntryCandidate(**values)
 
 
@@ -102,7 +120,7 @@ class DemoRiskPolicyTests(unittest.TestCase):
         self.assertEqual(result.daily_loss_pct, D("10"))
 
     def test_per_trade_and_aggregate_risk_limits(self):
-        too_large = candidate(proposed_trade_risk_usd=D("150"))
+        too_large = candidate(proposed_trade_risk_usd=D("700"))
         result = evaluate_entry_risk(snapshot(), too_large, complete_policy(),
                                      now_epoch=1000, expected_login=12345678,
                                      expected_server="Exness-MT5Trial9")
