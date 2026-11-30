@@ -6,6 +6,7 @@ import LearningWorksheetView from './components/learning/LearningWorksheetView';
 import NovaNeuralStudioView from './components/strategy/NovaNeuralStudioView';
 import GoogleWorkspaceExportView from './components/workspace/GoogleWorkspaceExportView';
 import IndependentAuditView from './components/workspace/IndependentAuditView';
+import NovaTradingDashboard from './components/NovaTradingDashboard';
 
 export default function App() {
   return (
@@ -21,7 +22,10 @@ export default function App() {
       <Route path="/markets" element={<QuickitMarketFleetView initialTab="market" />} />
       <Route path="/marketplace" element={<QuickitMarketFleetView initialTab="market" />} />
       <Route path="/strategies" element={<QuickitMarketFleetView initialTab="market" />} />
-      <Route path="/live" element={<QuickitMarketFleetView initialTab="trading" />} />
+      <Route path="/live" element={<NovaTradingDashboard view="trading" />} />
+      <Route path="/trading" element={<NovaTradingDashboard view="trading" />} />
+      <Route path="/nova-trading" element={<NovaTradingDashboard view="trading" />} />
+      <Route path="/mt5-connection" element={<NovaTradingDashboard view="bridge" />} />
       <Route path="/chat" element={<QuickitMarketFleetView initialTab="trading" />} />
       <Route path="/pro" element={<QuickitMarketFleetView initialTab="portfolio" />} />
       <Route path="/settings" element={<QuickitMarketFleetView initialTab="settings" />} />
