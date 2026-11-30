@@ -742,3 +742,18 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Checks: GitHub Main/Work Order/log/Issue readback PASS; candidate static source review identified blockers; no unit/CI tests executed; no E2E evidence.
 - Safety: `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; no broker write, Demo activation, deployment, production DB/schema, secrets or permissions changed.
 - Status: candidate REVIEW_REQUIRED / NOT ACCEPTED; Phase 4 BLOCKED_DEPENDENCY; Demo activation not authorized. Next: repair test contract and authenticated snapshot provenance, then execute focused tests on a verified zero-cost runner before considering Main changes.
+
+
+## 2026-11-30 — WO-2026-11-26-002 — current-Main risk boundary recheck
+
+- Timestamp: 2026-11-30T21:36:00.683Z.
+- Repository: `vutting895/VOOM_SYSTEM-NOVA-AI`; branch: `main`; exact baseline before this documentation update: `6288a353474a323d86c8e44d745b0cbbab1670bd`.
+- Revalidated Main against candidate branch `feat/nova-demo-risk-gateway-contract-20261201`: candidate is diverged, 12 commits ahead / 3 behind, merge base `4662a661da04b59523d5c5f80d1620d806f4865c`; no merge, rebase, force-push or branch mutation performed.
+- Reviewed candidate risk-policy/test source. Corrected prior review note: the two `assertRaisesRegex` expectations (`snapshot_stale`, `identity_mismatch`) are substring matches of the implementation's longer exception strings; they are not established test-contract failures. Tests remain NOT EXECUTED.
+- Main source inventory: existing read-only MT5 Bridge exposes account currency, balance/equity/margin as numeric values and remains GET-only; inspected account contract contains no trusted USD-normalization receipt or risk-snapshot attestation. Main tree contains existing risk prototypes and a generic risk-decision schema, but no verified immutable Demo Risk Receipt contract/service was found in the inspected paths.
+- Candidate `RiskSnapshot.source` is caller-provided data and is checked only as a string literal; `read_only`, `currency_basis`, snapshot IDs and account values are also supplied to the pure calculation as caller-constructed fields. These fields do not cryptographically attest Bridge provenance or trusted tenant/account binding. Candidate calculation output explicitly scopes itself to `calculation_only_not_execution_authorization`.
+- Exact Main CI evidence at baseline: CircleCI Pipeline ERROR and Vercel failure; no GitHub Actions workflow run returned. Issue #264 remains OPEN; latest recorded runner evidence is runner_id=0 / no executed steps, cause unproven. No CI rerun, billing, repository visibility, Actions policy or runner configuration changed.
+- Tests: candidate test suite NOT EXECUTED; no PASS/FAIL inferred. No local or hosted execution evidence added.
+- Safety: `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; no broker write, Demo activation, production deployment, DB/schema, secrets/permissions, billing or infrastructure mutation.
+- Result: risk candidate remains REVIEW_REQUIRED / NOT ACCEPTED; Phase 4 BLOCKED_DEPENDENCY. Main source unchanged by this review; this commit records evidence only.
+- Next: define trusted Bridge snapshot provenance and USD normalization contract from authoritative MT5 account semantics; then add server-owned, immutable Risk Receipt bound to authenticated principal/tenant, account, policy version, intent hash, expiry and idempotency before any Brain integration. Keep Demo adapter preflight-only.
