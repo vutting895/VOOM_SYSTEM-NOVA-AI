@@ -13,7 +13,7 @@
 1. The MT5 terminal logged in to the intended account. Cloudflare cannot run the Windows MT5 terminal.
 2. Git for Windows and Python 3.11 (64-bit).
 3. One bootstrap copy at `C:\VOOM-Bridge\run-bridge-from-git.ps1`.
-4. Production tenant secrets under `C:\VOOM-Bridge\secrets\`; staging tenant secrets under `C:\VOOM-Bridge\secrets\staging\`. Each environment has its own `mt5-tenant-id.txt` and `mt5-bridge-<tenant-id>.token`. Never reuse a token between environments or commit these files.
+4. Production tenant secrets remain under `%LOCALAPPDATA%\VOOM_SYSTEM\secrets\` to preserve the existing runtime; staging tenant secrets are isolated under `C:\VOOM-Bridge\secrets\staging\`. Each environment has its own `mt5-tenant-id.txt` and `mt5-bridge-<tenant-id>.token`. Never reuse a token between environments or commit these files.
 5. The generated runtime checkout and `.venv`, which the launcher refreshes from Git and reuses. They are runtime files, not the development workspace.
 
 ## One-time setup
