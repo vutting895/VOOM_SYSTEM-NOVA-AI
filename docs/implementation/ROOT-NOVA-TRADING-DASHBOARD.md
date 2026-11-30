@@ -6,7 +6,8 @@ The NOVA Trading Dashboard and MT5 Connection Center are integrated into the exi
 
 Routes:
 - `/nova-trading` — read-only NOVA trading runtime and account overview
-- `/trading` and `/live` — aliases for the NOVA Trading Dashboard
+- `/trading` — alias for the NOVA Trading Dashboard
+- `/live` — existing Quickit Market Fleet route, preserved unchanged
 - `/mt5-connection` — read-only MT5 Bridge connection center
 
 ## Canonical data services
