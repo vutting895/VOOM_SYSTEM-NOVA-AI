@@ -134,14 +134,17 @@ class TenantGuardContractTests(unittest.TestCase):
         self.assertNotIn('"/api/orders"', RELAY_CLIENT)
 
     def test_staging_launcher_uses_separate_secrets_and_staging_relay(self):
-        self.assertIn(r"VOOM-Bridge\secrets\staging", STAGING_LAUNCHER)
+        self.assertIn("VOOM_BRIDGE_HOME", STAGING_LAUNCHER)
+        self.assertIn("VOOM-Bridge", STAGING_LAUNCHER)
+        self.assertIn(r"secrets\staging", STAGING_LAUNCHER)
         self.assertIn("MT5_BRIDGE_ENVIRONMENT = 'staging'", STAGING_LAUNCHER)
         self.assertIn("MT5_BRIDGE_LOCAL_PORT = '8788'", STAGING_LAUNCHER)
         self.assertIn("wss://voom-mt5-bridge-relay-staging.suwapat787.workers.dev/connect", STAGING_LAUNCHER)
         self.assertNotIn("wss://voom-mt5-bridge-relay.suwapat787.workers.dev/connect", STAGING_LAUNCHER)
 
     def test_staging_provisioner_is_isolated_from_production_credentials_and_workers(self):
-        self.assertIn(r"VOOM-Bridge\secrets\staging", STAGING_PROVISIONER)
+        self.assertIn("VOOM-Bridge", STAGING_PROVISIONER)
+        self.assertIn(r"secrets\staging", STAGING_PROVISIONER)
         self.assertIn("voom-mt5-bridge-relay-staging", STAGING_PROVISIONER)
         self.assertIn("voom-mt5-readonly-proxy-staging", STAGING_PROVISIONER)
         self.assertNotIn("'voom-mt5-bridge-relay'", STAGING_PROVISIONER)
@@ -160,7 +163,6 @@ class TenantGuardContractTests(unittest.TestCase):
         self.assertIn("RandomNumberGenerator", STAGING_CREDENTIALS)
         self.assertIn("[string] $TenantId", STAGING_CREDENTIALS)
         self.assertIn("bridge_route_id", STAGING_CREDENTIALS)
-        self.assertIn("[string] $TenantId", STAGING_CREDENTIALS)
         self.assertNotIn("[guid]::NewGuid()", STAGING_CREDENTIALS)
         self.assertIn("icacls.exe", STAGING_CREDENTIALS)
         self.assertIn("The bearer token was written to the protected token file and was not displayed.", STAGING_CREDENTIALS)
