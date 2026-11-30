@@ -2,7 +2,29 @@ const UI_ORIGINS = new Set([
   "https://voomsystem.netlify.app",
   "https://voom-system-nova-ui.suwapat787.workers.dev"
 ]);
-const RELAY_ORIGIN = "https://voom-mt5-bridge-relay.suwapat787.workers.dev";
+const DEFAULT_RELAY_ORIGIN = "https://voom-mt5-bridge-relay.suwapat787.workers.dev";
+const ALLOWED_RELAY_ORIGINS = new Set([
+  DEFAULT_RELAY_ORIGIN,
+  "https://voom-mt5-bridge-relay-staging.suwapat787.workers.dev"
+]);
+function configuredRelayOrigin(env) {
+  const value = String(env.MT5_BRIDGE_RELAY_ORIGIN || DEFAULT_RELAY_ORIGIN).trim();
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash ||
+      !ALLOWED_RELAY_ORIGINS.has(url.origin)
+    ) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 const BASE = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
@@ -166,9 +188,13 @@ async function loadConnection(request, env, user) {
 
     // Ignore legacy per-tenant URLs. All bridge traffic now uses the stable Worker relay;
     // no custom DNS zone or public Windows origin is involved.
+    const relayOrigin = configuredRelayOrigin(env);
+    if (!relayOrigin) {
+      return { ok: false, status: 503, error: "relay_origin_not_configured" };
+    }
     return {
       ok: true,
-      route: { url: RELAY_ORIGIN, token: route.token, tenantId: route.tenantId }
+      route: { url: relayOrigin, token: route.token, tenantId: route.tenantId }
     };
   } catch {
     return { ok: false, status: 503, error: "connection_lookup_unavailable" };
