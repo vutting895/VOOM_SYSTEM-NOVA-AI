@@ -1,4 +1,8 @@
 #Requires -Version 5.1
+param(
+    [switch] $Staging
+)
+
 $ErrorActionPreference = 'Stop'
 
 # This small bootstrap is the only source launcher that needs to stay outside Git.
@@ -12,7 +16,9 @@ $BridgeRelativePath = 'integrations/mt5-readonly-bridge'
 $WindowsToolsRelativePath = 'tools/windows'
 $PersistentBootstrap = Join-Path $LocalRoot 'run-bridge-from-git.ps1'
 $BridgeRoot = Join-Path $Checkout 'integrations\mt5-readonly-bridge'
-$BridgeLauncher = Join-Path $BridgeRoot 'run-bridge.ps1'
+$BridgePort = if ($Staging) { 8788 } else { 8787 }
+$BridgeLauncherName = if ($Staging) { 'run-bridge-staging.ps1' } else { 'run-bridge.ps1' }
+$BridgeLauncher = Join-Path $BridgeRoot $BridgeLauncherName
 
 function Invoke-Git {
     param(
@@ -104,7 +110,7 @@ try {
     Invoke-Git @('-C', $Checkout, 'sparse-checkout', 'set', $BridgeRelativePath, $WindowsToolsRelativePath)
 
     if (-not (Test-Path -LiteralPath $BridgeLauncher)) {
-        throw "The latest Git checkout does not contain $BridgeRelativePath\run-bridge.ps1; refusing to start an older local copy."
+        throw "The latest Git checkout does not contain $BridgeRelativePath\$BridgeLauncherName; refusing to start an older local copy."
     }
 
     # Once the bootstrap is merged to main, keep the persistent local copy in sync too.
@@ -119,15 +125,17 @@ try {
             Copy-Item -LiteralPath $BootstrapSource -Destination $temporaryBootstrap -Force
             Move-Item -LiteralPath $temporaryBootstrap -Destination $PersistentBootstrap -Force
             Write-Host 'Bootstrap updated from main; restarting with the Git version.'
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PersistentBootstrap
+            $restartArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PersistentBootstrap)
+            if ($Staging) { $restartArgs += '-Staging' }
+            & powershell.exe @restartArgs
             exit $LASTEXITCODE
         }
     }
 
     # Do not launch a duplicate Bridge while a previous instance is serving on port 8787.
-    $ExistingListener = Get-NetTCPConnection -State Listen -LocalPort 8787 -ErrorAction SilentlyContinue | Select-Object -First 1
+    $ExistingListener = Get-NetTCPConnection -State Listen -LocalPort $BridgePort -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($ExistingListener) {
-        Write-Host "A service is already listening on local port 8787 (PID $($ExistingListener.OwningProcess))."
+        Write-Host "A service is already listening on local port $BridgePort (PID $($ExistingListener.OwningProcess))."
         Write-Host 'Refusing to start a duplicate Bridge. Stop the existing instance before restarting from Git.'
         exit 0
     }
