@@ -69,6 +69,7 @@ export default function NovaTradingDashboard({ view = 'trading' }: { view?: View
 
   const refresh = useCallback(async () => {
     if (!API_BASE_URL || !session?.access_token) {
+      setRefreshing(false);
       setBridge({ data: null, error: !API_BASE_URL ? 'ยังไม่ได้ตั้งค่า NOVA API URL' : 'กรุณาเข้าสู่ระบบก่อน' });
       setAccount({ data: null, error: null });
       setRisk({ data: null, error: null });
