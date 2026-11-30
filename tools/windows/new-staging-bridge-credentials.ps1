@@ -19,7 +19,14 @@ if (Test-Path -LiteralPath $tenantPath) {
 }
 
 $tenantId = $TenantId.Trim()
-if ($tenantId -notmatch '^[A-Za-z0-9_-]{8,100}
+if ($tenantId.Length -lt 8 -or $tenantId.Length -gt 100) {
+    throw 'TenantId must match the existing bridge_route_id assigned in the staging broker_connections record.'
+}
+foreach ($character in $tenantId.ToCharArray()) {
+    if (-not ([char]::IsLetterOrDigit($character) -or $character -eq '_' -or $character -eq '-')) {
+        throw 'TenantId contains a character that is not allowed in a bridge route ID.'
+    }
+}
 $tokenPath = Join-Path $secretRoot ('mt5-bridge-' + $tenantId + '.token')
 if (Test-Path -LiteralPath $tokenPath) {
     throw 'The generated staging token path already exists. Retry after inspecting the staging secrets directory.'
