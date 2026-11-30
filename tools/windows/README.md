@@ -35,7 +35,7 @@ The first run clones the selected branch and installs Bridge dependencies if nee
 
 Staging uses separate local credentials and a separate relay. Create and provision staging credentials only under `C:\VOOM-Bridge\secrets\staging\`. Never reuse the production tenant ID or token.
 
-Create a separate staging tenant ID and random token locally before provisioning. Run `tools/windows/new-staging-bridge-credentials.ps1` once; it stores the token under the protected staging secrets directory and does not print it. Do not copy production credential files into the staging folder.
+Create a separate staging tenant ID and random token locally before provisioning. Run `tools/windows/new-staging-bridge-credentials.ps1 -TenantId '<existing-bridge-route-id>'` once, using the exact `bridge_route_id` already assigned to the staging `broker_connections` record. It stores a new random token under the protected staging secrets directory and does not print it. Do not generate a new route ID unless the staging database record is deliberately updated by an authorized administrator. Do not copy production credential files into the staging folder.
 
 Run the bootstrap from the intended Windows user session and the reviewed staging branch:
 
