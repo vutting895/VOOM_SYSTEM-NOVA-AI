@@ -15,15 +15,18 @@ Routes:
 - Supabase URL: `https://tlyyxufuiimrbaksoitf.supabase.co`
 - Authenticated backend: `https://voom-system-hub.suwapat787.workers.dev`
 - MT5 read-only data path: System Hub → `voom-mt5-readonly-proxy` → tenant-isolated Bridge Relay
+- NOVA AI Worker Auth: `voom-system-nova-ai` also uses Voom_system
 
 The Root Frontend must not connect to the inactive legacy NOVA Supabase project `rovhmjeowracayicbqij`.
 
 ## Runtime configuration
 
-Set:
+Local configuration:
 - `VITE_SUPABASE_URL=https://tlyyxufuiimrbaksoitf.supabase.co`
 - `VITE_SUPABASE_ANON_KEY=<Voom_system publishable/anon key>`
 - `VITE_NOVA_API_BASE_URL=https://voom-system-hub.suwapat787.workers.dev`
+
+The current Netlify site already has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` pointing to Voom_system. The Root Vite build is configured to expose only the explicit `NEXT_PUBLIC_SUPABASE_*` prefix and the Supabase client falls back to those existing public values, so no Netlify secret migration is required. The dashboard defaults to the known System Hub URL unless `VITE_NOVA_API_BASE_URL` overrides it.
 
 Only a publishable/anon key belongs in browser configuration. Never put service-role keys, database passwords, broker credentials, private keys, or tenant route secrets in `VITE_*` variables.
 
