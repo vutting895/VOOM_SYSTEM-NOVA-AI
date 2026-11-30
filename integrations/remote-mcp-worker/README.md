@@ -88,3 +88,14 @@ The Worker deployment is managed independently from the local stdio MCP server i
 4. Run the Datacenter `Datacenter CI` workflow manually for the single consolidated Python validation.
 
 Both CI workflows are manual-dispatch only while this integration is being assembled. Do not report the Gateway as connected until the authenticated Learning tool call succeeds end-to-end.
+
+## Isolated staging deployment
+
+The staging gateway is a separate Worker, `voom-system-mcp-staging`, configured by `wrangler.staging.jsonc`. It must use the staging Supabase project and set `MT5_READONLY_PROXY_URL` to `https://voom-mt5-readonly-proxy-staging.suwapat787.workers.dev`. Do not copy production Supabase credentials or point the staging gateway at the production MT5 proxy.
+
+The staging proxy must set `MT5_BRIDGE_RELAY_ORIGIN` to `https://voom-mt5-bridge-relay-staging.suwapat787.workers.dev`. The proxy accepts only the two explicitly allowlisted relay origins; an invalid value fails closed. The staging relay and proxy each require a secret `MT5_TENANT_ROUTES` binding. Keep this value as a Cloudflare secret, never as a plain-text Worker variable.
+
+The staging-only Windows provisioning helper is `tools/windows/provision-mt5-relay-route-staging.ps1`. It reads the tenant ID and token from the local protected secrets directory and provisions only the two staging Workers. It replaces the complete staging route map and therefore requires the explicit `-ConfirmSingleTenantRoute` switch. Do not use the production route provisioner for staging.
+
+The staging gateway's MCP endpoint is `https://voom-system-mcp-staging.suwapat787.workers.dev/mcp`; health is `/health`. A healthy Worker or relay does not prove a Windows session is connected. Only the authenticated `mt5_connection_status` tool can verify the signed-in user's own staged Demo connection end to end.
+
