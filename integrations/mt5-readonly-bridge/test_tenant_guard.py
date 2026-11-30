@@ -114,6 +114,10 @@ class TenantGuardContractTests(unittest.TestCase):
         self.assertFalse(any(re.search(r"/(orders?|trades?|execute|withdraw|transfer)(/|$)", p, re.I) for p in registered_paths))
 
     def test_launcher_uses_the_documented_isolated_virtual_environment(self):
+        self.assertIn("Join-Path $env:LOCALAPPDATA 'VOOM_SYSTEM\\secrets'", LAUNCHER)
+        self.assertIn("MT5_BRIDGE_SECRETS_DIR", LAUNCHER)
+        self.assertIn('MT5_BRIDGE_SECRETS_DIR', RELAY_CLIENT)
+        self.assertNotIn('secret_root = secret_root / "staging"', RELAY_CLIENT)
         self.assertIn("'.venv\\Scripts\\python.exe'", LAUNCHER)
         self.assertIn("& $python bridge_relay_client.py", LAUNCHER)
         self.assertNotIn("cloudflared", LAUNCHER.lower())
