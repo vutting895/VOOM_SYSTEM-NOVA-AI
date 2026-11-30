@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 # This small bootstrap is the only source launcher that needs to stay outside Git.
 # All application code is pulled from the private repository's main branch.
 $RepositoryUrl = 'https://github.com/vutting895/VOOM_SYSTEM-NOVA-AI.git'
-$LocalRoot = Join-Path $env:LOCALAPPDATA 'VOOM_SYSTEM'
+$LocalRoot = Join-Path $env:SystemDrive 'VOOM-Bridge'
 $RuntimeRoot = Join-Path $LocalRoot 'runtime'
 $Checkout = Join-Path $RuntimeRoot 'repo'
 $BridgeRelativePath = 'integrations/mt5-readonly-bridge'
@@ -33,8 +33,8 @@ function Invoke-Git {
     }
 }
 
-if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
-    throw 'LOCALAPPDATA is unavailable; run this script in the signed-in Windows user session.'
+if ([string]::IsNullOrWhiteSpace($env:SystemDrive)) {
+    throw 'SystemDrive is unavailable; run this script in the signed-in Windows user session.'
 }
 if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) {
     throw 'Git for Windows is required. Install Git and configure private GitHub access with Git Credential Manager; do not put a token in this script.'
