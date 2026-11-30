@@ -15,6 +15,7 @@ RELAY_CLIENT = Path(__file__).with_name("bridge_relay_client.py").read_text(enco
 STAGING_LAUNCHER = Path(__file__).with_name("run-bridge-staging.ps1").read_text(encoding="utf-8")
 STAGING_PROVISIONER = (Path(__file__).parents[2] / "tools" / "windows" / "provision-mt5-relay-route-staging.ps1").read_text(encoding="utf-8")
 BOOTSTRAP = (Path(__file__).parents[2] / "tools" / "windows" / "run-bridge-from-git.ps1").read_text(encoding="utf-8")
+STAGING_CREDENTIALS = (Path(__file__).parents[2] / "tools" / "windows" / "new-staging-bridge-credentials.ps1").read_text(encoding="utf-8")
 
 
 def called_name(node):
@@ -152,6 +153,13 @@ class TenantGuardContractTests(unittest.TestCase):
         self.assertIn("[string] $Branch = 'main'", BOOTSTRAP)
         self.assertIn("$BridgePort = if ($Staging) { 8788 } else { 8787 }", BOOTSTRAP)
         self.assertIn("$restartArgs += @('-Branch', $Branch)", BOOTSTRAP)
+
+    def test_staging_credentials_are_generated_locally_and_never_printed(self):
+        self.assertIn("VOOM-Bridge\\secrets\\staging", STAGING_CREDENTIALS)
+        self.assertIn("RandomNumberGenerator", STAGING_CREDENTIALS)
+        self.assertIn("icacls.exe", STAGING_CREDENTIALS)
+        self.assertIn("The bearer token was written to the protected token file and was not displayed.", STAGING_CREDENTIALS)
+        self.assertNotIn("Write-Host $token", STAGING_CREDENTIALS)
 
 
     def test_quotes_do_not_mutate_market_watch_symbol_visibility(self):
