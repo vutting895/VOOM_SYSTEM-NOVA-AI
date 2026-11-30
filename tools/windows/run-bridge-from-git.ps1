@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # This small bootstrap is the only source launcher that needs to stay outside Git.
-# All application code is pulled from the private repository's main branch.
+# All application code is pulled from the selected private repository branch.
 $RepositoryUrl = 'https://github.com/vutting895/VOOM_SYSTEM-NOVA-AI.git'
 $LocalRoot = Join-Path $env:SystemDrive 'VOOM-Bridge'
 $RuntimeRoot = Join-Path $LocalRoot 'runtime'
