@@ -106,7 +106,7 @@ class DemoRiskPolicyTests(unittest.TestCase):
 
     def test_daily_loss_includes_realized_floating_commission_and_swap(self):
         s = snapshot(
-            current_equity_usd=D("8900"),
+            current_equity_usd=D("9000"),
             daily_realized_pnl_usd=D("-700"),
             floating_pnl_usd=D("-250"),
             commission_usd=D("-25"),
@@ -118,6 +118,19 @@ class DemoRiskPolicyTests(unittest.TestCase):
         self.assertFalse(result.approved)
         self.assertIn("daily_loss_entry_lock", result.reasons)
         self.assertEqual(result.daily_loss_pct, D("10"))
+
+    def test_daily_pnl_must_reconcile_to_broker_equity(self):
+        s = snapshot(
+            current_equity_usd=D("8999"),
+            daily_realized_pnl_usd=D("-700"),
+            floating_pnl_usd=D("-250"),
+            commission_usd=D("-25"),
+            swap_usd=D("-25"),
+        )
+        with self.assertRaisesRegex(RiskInputRejected, "daily_pnl_equity_reconciliation_mismatch"):
+            evaluate_entry_risk(s, candidate(), complete_policy(),
+                                now_epoch=1000, expected_login=12345678,
+                                expected_server="Exness-MT5Trial9")
 
     def test_per_trade_and_aggregate_risk_limits(self):
         too_large = candidate(proposed_trade_risk_usd=D("700"))
