@@ -11,7 +11,8 @@ if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
     throw 'LOCALAPPDATA is unavailable; run this from the intended Windows user session.'
 }
 
-$secretRoot = Join-Path $env:LOCALAPPDATA 'VOOM_SYSTEM\secrets\staging'
+$bridgeHome = Join-Path $env:SystemDrive 'VOOM-Bridge'
+$secretRoot = Join-Path $bridgeHome 'secrets\staging'
 $tenantPath = Join-Path $secretRoot 'mt5-tenant-id.txt'
 if (-not (Test-Path -LiteralPath $tenantPath)) {
     throw 'Private staging tenant ID file is missing.'
