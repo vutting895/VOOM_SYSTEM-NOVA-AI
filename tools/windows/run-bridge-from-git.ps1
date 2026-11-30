@@ -15,7 +15,9 @@ $Checkout = Join-Path $RuntimeRoot 'repo'
 $BridgeRelativePath = 'integrations/mt5-readonly-bridge'
 $WindowsToolsRelativePath = 'tools/windows'
 $PersistentBootstrap = Join-Path $LocalRoot 'run-bridge-from-git.ps1'
-if ([string]::IsNullOrWhiteSpace($Branch) -or $Branch -notmatch '^[A-Za-z0-9._/-]+
+if ([string]::IsNullOrWhiteSpace($Branch) -or $Branch.Contains('..') -or $Branch.StartsWith('/') -or $Branch.EndsWith('/')) {
+    throw 'Git branch name is invalid.'
+}
 $BridgeRoot = Join-Path $Checkout 'integrations\mt5-readonly-bridge'
 $BridgePort = if ($Staging) { 8788 } else { 8787 }
 $BridgeLauncherName = if ($Staging) { 'run-bridge-staging.ps1' } else { 'run-bridge.ps1' }
