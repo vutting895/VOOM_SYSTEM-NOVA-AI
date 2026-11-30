@@ -1,168 +1,112 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Panel, PageHeader, DemoBadge } from "@/components/nova/primitives";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Activity, BarChart3, CandlestickChart, ShieldAlert } from "lucide-react";
+import { Panel, PageHeader, Stat, StatusDot, EmptyState } from "@/components/nova/primitives";
 import { Badge } from "@/components/ui/badge";
-import {
-  DEMO_WATCHLIST,
-  DEMO_POSITIONS,
-  DEMO_ORDERS,
-  DEMO_HISTORY,
-  DEMO_SERIES,
-} from "@/lib/nova/demo";
+import { useNovaQuery } from "@/components/nova/useApi";
+import { describeApiError } from "@/lib/nova/api";
 import { pageHead } from "@/lib/nova/head";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/trading")({
-  head: pageHead("Trading Terminal", "Read-only trading view."),
+  head: pageHead("NOVA Trading", "Read-only trading monitor connected to the MT5 bridge."),
   component: Trading,
 });
 
-function Chart() {
-  const min = Math.min(...DEMO_SERIES),
-    max = Math.max(...DEMO_SERIES);
-  const pts = DEMO_SERIES.map(
-    (v, i) => `${(i / (DEMO_SERIES.length - 1)) * 100},${100 - ((v - min) / (max - min)) * 90 - 5}`,
-  ).join(" ");
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      className="h-64 w-full"
-      aria-label="DEMO price chart"
-    >
-      <polyline
-        points={pts}
-        fill="none"
-        stroke="var(--primary)"
-        strokeWidth="0.6"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
+interface BridgeStatus {
+  connected: boolean;
+  lastHeartbeat: string | null;
+  lastSync: string | null;
+  latencyMs: number | null;
+}
+
+interface BridgeAccount {
+  server: string;
+  login: string;
+  currency: string;
+  leverage: number;
+  tradeAllowed: false;
+}
+
+interface RiskPolicy {
+  dailyLossLimit?: number | string;
+  maxExposure?: number | string;
+  maxOrders?: number;
+  rules?: string[];
 }
 
 function Trading() {
+  const bridge = useNovaQuery<BridgeStatus>("/v1/bridge/status");
+  const account = useNovaQuery<BridgeAccount>("/v1/bridge/account");
+  const risk = useNovaQuery<RiskPolicy>("/v1/risk/policy");
+  const connected = bridge.data?.connected === true;
+
   return (
     <>
       <PageHeader
-        title="Trading Terminal"
-        subtitle="Read-only. No order entry exists in this application."
-        right={<Badge variant="danger">ORDER ENTRY DISABLED</Badge>}
+        title="NOVA Trading"
+        subtitle="Trading system monitor. Strategy execution remains inside NOVA; this web application is a read-only control surface."
+        right={<Badge variant="danger">LIVE TRADING OFF</Badge>}
       />
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        <Panel title="Watchlist" right={<DemoBadge />}>
-          <ul className="divide-y divide-border font-mono text-sm">
-            {DEMO_WATCHLIST.map((w) => (
-              <li key={w.symbol} className="flex items-center justify-between py-2">
-                <span>{w.symbol}</span>
-                <span className="text-muted-foreground">{w.bid}</span>
-                <span className={cn(w.chg >= 0 ? "text-primary" : "text-destructive")}>
-                  {w.chg > 0 ? "+" : ""}
-                  {w.chg}%
-                </span>
-              </li>
-            ))}
-          </ul>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat
+          label="MT5 bridge"
+          value={<span className="flex items-center gap-2"><StatusDot tone={connected ? "ok" : "off"} />{connected ? "Connected" : "Not connected"}</span>}
+          hint={bridge.isError ? describeApiError(bridge.error) : undefined}
+        />
+        <Stat label="Broker" value={account.data?.server ?? "—"} />
+        <Stat label="Account currency" value={account.data?.currency ?? "—"} />
+        <Stat label="Bridge latency" value={bridge.data?.latencyMs != null ? `${bridge.data.latencyMs} ms` : "—"} />
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Panel title="Trading runtime" right={<Badge variant="online">READ-ONLY MONITOR</Badge>}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-border bg-card/50 p-3">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground"><Activity className="size-4" /> Runtime connection</div>
+              <div className="mt-2 font-mono text-lg">{connected ? "BRIDGE ONLINE" : "WAITING FOR BRIDGE"}</div>
+            </div>
+            <div className="rounded-lg border border-border bg-card/50 p-3">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground"><ShieldAlert className="size-4" /> Execution authority</div>
+              <div className="mt-2 font-mono text-lg text-destructive">DISABLED</div>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Bot start, pause, stop, duplication, and order controls are intentionally absent until a separately reviewed NOVA control-plane contract exists.
+          </p>
         </Panel>
-        <Panel title="EURUSD · M15" right={<DemoBadge />}>
-          <Chart />
+
+        <Panel title="Risk policy" right={!risk.data && <Badge variant="secondary">UNAVAILABLE</Badge>}>
+          {risk.data ? (
+            <dl className="grid gap-3 sm:grid-cols-3">
+              <div><dt className="terminal-label">Daily loss limit</dt><dd className="mt-1 font-mono text-sm">{risk.data.dailyLossLimit ?? "Not reported"}</dd></div>
+              <div><dt className="terminal-label">Max exposure</dt><dd className="mt-1 font-mono text-sm">{risk.data.maxExposure ?? "Not reported"}</dd></div>
+              <div><dt className="terminal-label">Max orders</dt><dd className="mt-1 font-mono text-sm">{risk.data.maxOrders ?? "Not reported"}</dd></div>
+            </dl>
+          ) : (
+            <EmptyState title={risk.isError ? describeApiError(risk.error) : "Risk policy not connected"}>
+              The page does not substitute sample limits for the server-owned NOVA risk policy.
+            </EmptyState>
+          )}
         </Panel>
       </div>
-      <Panel title="Account activity" className="mt-4" right={<DemoBadge />}>
-        <Tabs defaultValue="positions">
-          <TabsList>
-            <TabsTrigger value="positions">Positions</TabsTrigger>
-            <TabsTrigger value="orders">Orders</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
-          </TabsList>
-          <TabsContent value="positions">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Symbol</TableHead>
-                  <TableHead>Side</TableHead>
-                  <TableHead>Vol</TableHead>
-                  <TableHead>Open</TableHead>
-                  <TableHead className="text-right">P/L</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {DEMO_POSITIONS.map((p) => (
-                  <TableRow key={p.id} className="font-mono">
-                    <TableCell>{p.id}</TableCell>
-                    <TableCell>{p.symbol}</TableCell>
-                    <TableCell>{p.side}</TableCell>
-                    <TableCell>{p.volume}</TableCell>
-                    <TableCell>{p.open}</TableCell>
-                    <TableCell className="text-right">{p.pnl}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TabsContent>
-          <TabsContent value="orders">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Symbol</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Vol</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {DEMO_ORDERS.map((o) => (
-                  <TableRow key={o.id} className="font-mono">
-                    <TableCell>{o.id}</TableCell>
-                    <TableCell>{o.symbol}</TableCell>
-                    <TableCell>{o.type}</TableCell>
-                    <TableCell>{o.volume}</TableCell>
-                    <TableCell className="text-right">{o.price}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TabsContent>
-          <TabsContent value="history">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Symbol</TableHead>
-                  <TableHead>Side</TableHead>
-                  <TableHead>Closed</TableHead>
-                  <TableHead className="text-right">P/L</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {DEMO_HISTORY.map((h) => (
-                  <TableRow key={h.id} className="font-mono">
-                    <TableCell>{h.id}</TableCell>
-                    <TableCell>{h.symbol}</TableCell>
-                    <TableCell>{h.side}</TableCell>
-                    <TableCell>{h.closed}</TableCell>
-                    <TableCell className="text-right">{h.pnl}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TabsContent>
-        </Tabs>
-        <p className="mt-3 text-xs text-muted-foreground">
-          All rows above are DEMO fixtures. Real data appears only once an authenticated read-only
-          MT5 bridge is connected.
-        </p>
-      </Panel>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Panel title="Market data" right={<Badge variant="secondary">WAITING FOR API CONTRACT</Badge>}>
+          <EmptyState title="No verified quote feed available">
+            The current Command Center contract exposes bridge heartbeat and account metadata, but not a normalized quote or candle endpoint. No generated prices or demo equity curve are shown here.
+          </EmptyState>
+        </Panel>
+        <Panel title="Positions & trade history" right={<Badge variant="secondary">NOT EXPOSED</Badge>}>
+          <EmptyState title="Read endpoints not yet available">
+            Position, order, and historical-deal views will be added only after the NOVA Worker exposes owner-scoped, read-only endpoints backed by the existing MT5 bridge.
+          </EmptyState>
+        </Panel>
+      </div>
+
+      <div className="mt-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+        <BarChart3 className="mt-0.5 size-4 shrink-0" />
+        <p>Do not interpret a connected terminal as a profitable or trade-ready strategy. Performance metrics require verified trade history and a defined calculation window.</p>
+      </div>
     </>
   );
 }
