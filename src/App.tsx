@@ -22,7 +22,7 @@ export default function App() {
       <Route path="/markets" element={<QuickitMarketFleetView initialTab="market" />} />
       <Route path="/marketplace" element={<QuickitMarketFleetView initialTab="market" />} />
       <Route path="/strategies" element={<QuickitMarketFleetView initialTab="market" />} />
-      <Route path="/live" element={<NovaTradingDashboard view="trading" />} />
+      <Route path="/live" element={<QuickitMarketFleetView initialTab="trading" />} />
       <Route path="/trading" element={<NovaTradingDashboard view="trading" />} />
       <Route path="/nova-trading" element={<NovaTradingDashboard view="trading" />} />
       <Route path="/mt5-connection" element={<NovaTradingDashboard view="bridge" />} />
