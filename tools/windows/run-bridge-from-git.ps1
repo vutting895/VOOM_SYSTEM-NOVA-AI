@@ -203,8 +203,8 @@ function Invoke-Git {
     }
 }
 
-if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
-    throw 'LOCALAPPDATA is unavailable; run this script in the signed-in Windows user session.'
+if ([string]::IsNullOrWhiteSpace($env:SystemDrive)) {
+    throw 'SystemDrive is unavailable; run this script in the signed-in Windows user session.'
 }
 if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) {
     throw 'Git for Windows is required. Install Git and configure private GitHub access with Git Credential Manager; do not put a token in this script.'
