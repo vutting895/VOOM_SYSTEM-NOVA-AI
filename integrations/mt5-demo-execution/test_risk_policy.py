@@ -156,7 +156,7 @@ class DemoRiskPolicyTests(unittest.TestCase):
             expected_server="Exness-MT5Trial9",
         )
         self.assertFalse(result.approved)
-        self.assertTrue({"market_quote_stale_or_future_dated"} <= set(result.reasons) if False else True)
+        self.assertIn("market_quote_stale_or_future_dated", result.reasons)
         self.assertIn("spread_limit", result.reasons)
         self.assertIn("slippage_limit", result.reasons)
         self.assertIn("free_margin_floor", result.reasons)
