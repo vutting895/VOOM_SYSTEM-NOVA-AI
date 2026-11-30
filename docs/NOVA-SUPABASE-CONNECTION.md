@@ -9,13 +9,14 @@ The former NOVA-specific project ref `rovhmjeowracayicbqij` is inactive and is n
 
 ## Frontend configuration
 
-Set these values in the frontend deployment environment (never commit actual values):
-
+Local configuration may use:
 - `VITE_SUPABASE_URL=https://tlyyxufuiimrbaksoitf.supabase.co`
 - `VITE_SUPABASE_ANON_KEY=<Voom_system publishable/anon key>`
 - `VITE_NOVA_API_BASE_URL=https://voom-system-hub.suwapat787.workers.dev`
 
-Only a publishable/anon key belongs in the browser. Never expose a service-role key, database password, JWT signing secret, or provider credential in any `VITE_*` variable.
+The current Netlify site already has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` set to this same Voom_system project. Root Vite is configured to expose only the explicit `NEXT_PUBLIC_SUPABASE_*` prefix, and the Supabase client uses those as fallbacks. Do not copy or rotate environment values unnecessarily.
+
+Only a publishable/anon key belongs in browser configuration. Never expose a service-role key, database password, JWT signing secret, or provider credential in any browser-prefixed variable.
 
 ## Existing database evidence
 
@@ -32,6 +33,8 @@ The relevant tables have Row Level Security enabled. The `broker_connections` re
 - Shared Supabase JS client uses PKCE, persisted sessions, and token refresh.
 - Root Frontend reuses the authenticated Supabase session.
 - System Hub independently validates the Supabase access token and scopes broker connections to the authenticated user.
+- Production System Hub and NOVA AI Worker Cloudflare bindings now point to Voom_system.
+- The MT5 read-only proxy Supabase URL secret now points to Voom_system; its existing publishable key already matched the target project.
 - Trusted roles, when needed, must come from `app_metadata`, never user-editable metadata.
 
 ## Safety
