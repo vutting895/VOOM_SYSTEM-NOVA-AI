@@ -726,3 +726,19 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Safety: no secret, binding, environment variable, database, permission, deployment, domain, broker or trading state changed. `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false` preserved.
 - Result: `BLOCKED_DEPENDENCY`. Do not deploy current Staging sources until Supabase isolation, Staging relay routing, tenant route provisioning, and protected Staging UI are established.
 - Next: resolve authoritative Staging database; then prepare Staging-specific source/config changes and verify exact-head tests before Staging deployment.
+
+
+## 2026-12-01 — WO-2026-11-26-002 — risk-policy candidate review
+
+- Repository: `vutting895/VOOM_SYSTEM-NOVA-AI`; branch: `main`; before SHA: `df666d1737f4a3bc2a491d198d1353a1c2576a00`.
+- Re-read local Work Order instructions, central and local WO-2026-11-26-002, Issue #36, operations log, and NOVA Skill Orchestrator. Confirmed Main-only delivery applies narrowly to WO-2026-11-26-002; no PR/branch delivery path is authorized for this Work Order.
+- Current Main advanced from `4662a661da04b59523d5c5f80d1620d806f4865c` by two documentation-only commits: `e97c0edebfca0d459e3084c78b0c57c2bb1892f0` and `df666d1737f4a3bc2a491d198d1353a1c2576a00`. No runtime paths changed in those commits.
+- Compared existing candidate branch `feat/nova-demo-risk-gateway-contract-20261201`: 12 commits ahead / 2 behind Main, diverged from merge base `4662a661...`; left untouched and not accepted as delivery source.
+- Static review of candidate `risk_policy.py` and `test_risk_policy.py` found a definite assertion mismatch: test expects `snapshot_stale`; implementation raises `account_snapshot_stale_or_future_dated`. Tests were not executed.
+- Security review: `RiskSnapshot.source` is a caller-controlled string, not cryptographic provenance; evaluation accepts a caller-constructed snapshot. Candidate is not a trusted Risk Gateway and must not authorize or be wired to Brain in current form.
+- USD normalization, authenticated Bridge snapshot construction, server-owned immutable Risk Receipt, and configured symbol/session/market thresholds are not implemented/integrated. Default incomplete policy blocks evaluation.
+- Issue #264 remains open; recorded evidence is `runner_id=0` and no executed steps; root cause remains unproven. No blind workflow rerun, billing, visibility or Actions policy change performed.
+- Tracker evidence comment added to Issue #36 (comment ID `7292544199`).
+- Checks: GitHub Main/Work Order/log/Issue readback PASS; candidate static source review identified blockers; no unit/CI tests executed; no E2E evidence.
+- Safety: `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; no broker write, Demo activation, deployment, production DB/schema, secrets or permissions changed.
+- Status: candidate REVIEW_REQUIRED / NOT ACCEPTED; Phase 4 BLOCKED_DEPENDENCY; Demo activation not authorized. Next: repair test contract and authenticated snapshot provenance, then execute focused tests on a verified zero-cost runner before considering Main changes.
