@@ -38,7 +38,7 @@ Staging uses separate local credentials and a separate relay. Create and provisi
 Run the bootstrap from the intended Windows user session and the reviewed staging branch:
 
 ```powershell
-& "$env:LOCALAPPDATA\VOOM_SYSTEM\run-bridge-from-git.ps1" -Staging -Branch feature/staging-mcp-bridge-isolation-20261201
+& "C:\VOOM-Bridge\run-bridge-from-git.ps1" -Staging -Branch feature/staging-mcp-bridge-isolation-20261201
 ```
 
 Staging binds only to `127.0.0.1:8788` and connects outbound to `wss://voom-mt5-bridge-relay-staging.suwapat787.workers.dev/connect`. It does not connect to the production relay. Provision the staging route only with `tools/windows/provision-mt5-relay-route-staging.ps1 -ConfirmSingleTenantRoute`; that helper targets only staging Workers and reads only the staging credential directory.
