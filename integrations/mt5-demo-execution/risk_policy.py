@@ -3,7 +3,8 @@
 This module performs calculations only. It has no MT5 import, network access,
 database access, order dispatch, or authority to enable execution.
 All money inputs must already be normalized to USD by a separately verified
-broker-currency normalization layer.
+broker-currency normalization layer. daily_realized_pnl_usd must exclude commission
+and swap because those are supplied as separate, non-overlapping components.
 """
 from __future__ import annotations
 
@@ -116,9 +117,14 @@ def policy_missing_fields(policy: DemoRiskPolicy) -> Tuple[str, ...]:
             missing.append(name)
     for name in ("max_spread_points", "max_slippage_points", "min_stop_distance", "min_free_margin_pct"):
         value = getattr(policy, name)
-        if value is not None and (
+        invalid = (
             not isinstance(value, Decimal) or not value.is_finite() or value < 0
-        ):
+        ) if value is not None else False
+        if name == "min_stop_distance" and value is not None and isinstance(value, Decimal) and value <= 0:
+            invalid = True
+        if name == "min_free_margin_pct" and value is not None and isinstance(value, Decimal) and value > 100:
+            invalid = True
+        if invalid:
             missing.append(name)
     if type(policy.max_open_orders_and_positions) is not int or policy.max_open_orders_and_positions < 1:
         missing.append("max_open_orders_and_positions")
