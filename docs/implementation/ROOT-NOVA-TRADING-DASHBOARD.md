@@ -42,7 +42,7 @@ The page calls only:
 
 The dashboard does not call the POST connection check or creation endpoint. It does not call the unavailable `/v1/bridge/*` or `/v1/risk/policy` routes. Risk thresholds remain explicitly unavailable until a reviewed read-only endpoint exists.
 
-Quotes/candles, positions, pending orders, and historical deals remain unavailable until separately reviewed owner-scoped read-only endpoints exist.
+System Hub already provides an authenticated, owner-scoped read-only quotes endpoint: `GET /v1/connections/{id}/quotes?symbol=XAUUSDm&timeframe=M1&count=3` (symbol/timeframe/count are validated and bounded). The current Root Dashboard has not yet integrated/rendered this endpoint, so its Market Data panel remains explicitly unavailable rather than showing stale or mock values. Positions, pending orders, and historical deals remain unavailable until separate owner-scoped read-only endpoints exist.
 
 ## Safety invariants
 
