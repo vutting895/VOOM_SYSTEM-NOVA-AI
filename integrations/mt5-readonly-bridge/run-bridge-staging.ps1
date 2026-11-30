@@ -3,7 +3,8 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $env:MT5_BRIDGE_ENVIRONMENT = 'staging'
 $env:MT5_BRIDGE_LOCAL_PORT = '8788'
 $env:VOOM_BRIDGE_HOME = Join-Path $env:SystemDrive 'VOOM-Bridge'
-$secretRoot = Join-Path $env:VOOM_BRIDGE_HOME 'secrets\staging'
+$env:MT5_BRIDGE_SECRETS_DIR = Join-Path $env:VOOM_BRIDGE_HOME 'secrets\staging'
+$secretRoot = $env:MT5_BRIDGE_SECRETS_DIR
 $tenantPath = Join-Path $secretRoot 'mt5-tenant-id.txt'
 
 if (-not (Test-Path $tenantPath)) {
