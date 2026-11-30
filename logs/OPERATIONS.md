@@ -711,3 +711,18 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Issue #36 baseline was read back and matches this Main SHA. Central Work Order and local Work Order both remain IN_PROGRESS.
 - Netlify production is still published from older commit `03b71d01ce2ddedf7da1ee17d296f8880dde6e10`; the five latest production deploy records remain skipped for account credit usage exceeded. No active deploy and no deployment initiated.
 - Execution flags remain false; route integration tests not executed; no Demo activation or broker write.
+
+
+## 2026-12-01 — WO-2026-12-01-002 live Staging verification
+
+- Timestamp: 2026-12-01 UTC.
+- Repository: `vutting895/VOOM_SYSTEM-NOVA-AI`; branch: `main`; canonical Main baseline before this documentation record: `4662a661da04b59523d5c5f80d1620d806f4865c`.
+- Central Work Order: `WO-2026-12-01-002`; user approved real API integration and Staging-only deployment. Production and trading restrictions remain unchanged.
+- Read-only source/config inspection: five Cloudflare Staging Workers; Supabase projects `Voom_system`, `Mt5`, and inactive `rovhmjeowracayicbqij`; canonical NOVA source/config and workflows; live Staging health/private-route endpoints.
+- Findings: three Staging Workers use primary `Voom_system`; `nova-core-api-staging` points to inactive Supabase and is degraded; active `Mt5` is not proven to be Staging; proxy source hardcodes Production relay; no Worker Secrets or MT5 tenant-route bindings are present on the inspected Workers; CORS/fallback URLs retain Production origins.
+- Live checks: Hub/NOVA AI/Bridge/Proxy health responses were returned; core health degraded with `jwks_provider_unavailable`. Unauthenticated private endpoints rejected requests with `authentication_required`. No authenticated user/tenant end-to-end test was performed.
+- Changed paths: documentation/log only in the central Shared Contracts registry and this NOVA operations record; no runtime source or infrastructure configuration changed.
+- Tests: live GET smoke checks only; no build/test runner was available or invoked; no test-suite PASS claimed.
+- Safety: no secret, binding, environment variable, database, permission, deployment, domain, broker or trading state changed. `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false` preserved.
+- Result: `BLOCKED_DEPENDENCY`. Do not deploy current Staging sources until Supabase isolation, Staging relay routing, tenant route provisioning, and protected Staging UI are established.
+- Next: resolve authoritative Staging database; then prepare Staging-specific source/config changes and verify exact-head tests before Staging deployment.
