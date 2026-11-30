@@ -341,7 +341,7 @@ try {
     }
 
     $Commit = (& git -C $Checkout rev-parse --short HEAD | Select-Object -First 1).Trim()
-    Write-Host "VOOM_SYSTEM Bridge source: main@$Commit"
+    Write-Host "VOOM_SYSTEM Bridge source: $Branch@$Commit"
     Write-Host 'Mode: read-only; this launcher does not enable order execution.'
     Write-Host 'Starting the tenant-guarded MT5 Bridge. Stop it with Ctrl+C.'
 
