@@ -7,12 +7,11 @@ $ErrorActionPreference = 'Stop'
 if (-not $ConfirmSingleTenantRoute) {
     throw 'This operation replaces the relay Worker tenant map. Verify there is exactly one tenant to provision, then rerun with -ConfirmSingleTenantRoute.'
 }
-if ([string]::IsNullOrWhiteSpace($env:SystemDrive)) {
-    throw 'SystemDrive is unavailable; run this from the intended Windows user session.'
+if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+    throw 'LOCALAPPDATA is unavailable; run this from the intended Windows user session.'
 }
 
-$bridgeHome = Join-Path $env:SystemDrive 'VOOM-Bridge'
-$secretRoot = Join-Path $bridgeHome 'secrets'
+$secretRoot = Join-Path $env:LOCALAPPDATA 'VOOM_SYSTEM\secrets'
 $tenantPath = Join-Path $secretRoot 'mt5-tenant-id.txt'
 if (-not (Test-Path -LiteralPath $tenantPath)) {
     throw 'Private tenant ID file is missing.'
