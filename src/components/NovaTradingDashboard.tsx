@@ -56,7 +56,7 @@ type LoadState<T> = {
 type ViewMode = 'trading' | 'bridge';
 
 const API_BASE_URL = String(import.meta.env.VITE_NOVA_API_BASE_URL ?? 'https://voom-system-hub.suwapat787.workers.dev').trim().replace(/\/+$/, '');
-const CONNECTIONS_PATH = '/v1/connections';
+// Match the deployed System Hub contract; this dashboard deliberately excludes every write route.\nconst CONNECTIONS_PATH = '/v1/connections';
 const CONNECTION_DETAIL_PATH = /^\/v1\/connections\/[0-9a-f-]{36}\/(status|account)$/i;
 
 function formatTimestamp(value?: string | null) {
