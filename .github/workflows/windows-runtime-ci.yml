@@ -34,6 +34,14 @@ jobs:
       - name: Test tenant-isolated MT5 relay and proxy contracts
         run: node --test integrations/mt5-bridge-relay/worker.test.mjs integrations/mt5-readonly-proxy/worker.test.mjs
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run static Windows Bridge tenant guard tests
+        run: python -m unittest discover -s integrations/mt5-readonly-bridge -p "test_*.py" -v
+
       - name: Parse PowerShell bootstrap and bridge launchers without running them
         shell: pwsh
         run: |
@@ -42,7 +50,9 @@ jobs:
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) {
-              $errors | Format-List
+              foreach ($parseError in $errors) {
+                Write-Error ("{0}: line {1}, column {2}, token '{3}': {4}" -f $file, $parseError.Extent.StartLineNumber, $parseError.Extent.StartColumnNumber, $parseError.Extent.Text, $parseError.Message)
+              }
               throw "PowerShell parser reported $($errors.Count) error(s) in $file."
             }
           }
