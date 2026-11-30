@@ -20,7 +20,8 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # Canonical shared Supabase project. Keep this explicit so stale repository secrets cannot revert production Workers.\n      SUPABASE_URL: https://tlyyxufuiimrbaksoitf.supabase.co
+      # Canonical shared Supabase project. Keep this explicit so stale repository secrets cannot revert production Workers.
+      SUPABASE_URL: https://tlyyxufuiimrbaksoitf.supabase.co
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       DATACENTER_MCP_URL: ${{ vars.DATACENTER_MCP_URL }}
       NEXT_PUBLIC_SUPABASE_URL: https://tlyyxufuiimrbaksoitf.supabase.co
