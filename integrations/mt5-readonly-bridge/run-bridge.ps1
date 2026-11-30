@@ -2,7 +2,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $env:MT5_BRIDGE_ENVIRONMENT = 'production'
 $env:MT5_BRIDGE_LOCAL_PORT = '8787'
-$secretRoot = Join-Path $env:LOCALAPPDATA 'VOOM_SYSTEM\secrets'
+$env:VOOM_BRIDGE_HOME = Join-Path $env:SystemDrive 'VOOM-Bridge'
+$secretRoot = Join-Path $env:VOOM_BRIDGE_HOME 'secrets'
 $tenantPath = Join-Path $secretRoot 'mt5-tenant-id.txt'
 
 if (-not (Test-Path $tenantPath)) {
