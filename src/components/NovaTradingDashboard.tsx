@@ -55,9 +55,9 @@ type LoadState<T> = {
 
 type ViewMode = 'trading' | 'bridge';
 
-const API_BASE_URL = String(import.meta.env.VITE_NOVA_API_BASE_URL ?? 'https://voom-system-hub.suwapat787.workers.dev').trim().replace(/\\/+$/, '');
+const API_BASE_URL = String(import.meta.env.VITE_NOVA_API_BASE_URL ?? 'https://voom-system-hub.suwapat787.workers.dev').trim().replace(/\/+$/, '');
 const CONNECTIONS_PATH = '/v1/connections';
-const CONNECTION_DETAIL_PATH = /^\\/v1\\/connections\\/[0-9a-f-]{36}\\/(status|account)$/i;
+const CONNECTION_DETAIL_PATH = /^\/v1\/connections\/[0-9a-f-]{36}\/(status|account)$/i;
 
 function formatTimestamp(value?: string | null) {
   if (!value) return 'ไม่มีข้อมูล';
