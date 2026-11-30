@@ -93,6 +93,13 @@ class RiskDecision:
 
 
 def policy_missing_fields(policy: DemoRiskPolicy) -> Tuple[str, ...]:
+    # These four limits are owner-confirmed Demo invariants, not tunable inputs.
+    fixed_limits = {
+        "per_trade_risk_pct": Decimal("1.0"),
+        "daily_loss_limit_pct": Decimal("10.0"),
+        "aggregate_open_risk_pct": Decimal("9.0"),
+        "max_open_orders_and_positions": 5,
+    }
     required = (
         "allowed_symbols", "allowed_sessions", "max_snapshot_age_seconds",
         "max_quote_age_seconds", "max_spread_points", "max_slippage_points",
@@ -100,6 +107,11 @@ def policy_missing_fields(policy: DemoRiskPolicy) -> Tuple[str, ...]:
         "partial_fill_policy",
     )
     missing = [name for name in required if getattr(policy, name) is None]
+    for name, expected in fixed_limits.items():
+        if getattr(policy, name) != expected:
+            missing.append(name)
+    if policy.version != "NOVA-DEMO-RISK-1":
+        missing.append("version")
     for name in ("allowed_symbols", "allowed_sessions"):
         value = getattr(policy, name)
         if value is not None and (
