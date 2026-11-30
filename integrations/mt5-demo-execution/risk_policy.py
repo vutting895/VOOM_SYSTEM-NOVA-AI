@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+import hashlib
+import json
 import re
 from typing import Optional, Tuple
 
@@ -148,10 +150,14 @@ def evaluate_entry_risk(
     missing = policy_missing_fields(policy)
     if missing:
         raise RiskInputRejected("policy_incomplete:" + ",".join(missing))
-    if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", candidate.idempotency_key or ""):
+    if not isinstance(candidate.idempotency_key, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", candidate.idempotency_key):
         raise RiskInputRejected("invalid_idempotency_key")
-    if not re.fullmatch(r"[a-f0-9]{64}", candidate.request_hash or ""):
+    if not isinstance(candidate.request_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", candidate.request_hash):
         raise RiskInputRejected("invalid_request_hash")
+    if not isinstance(candidate.symbol, str) or not isinstance(candidate.session, str):
+        raise RiskInputRejected("invalid_symbol_or_session")
+    if type(candidate.has_stop_loss) is not bool or type(candidate.has_take_profit) is not bool:
+        raise RiskInputRejected("invalid_protective_order_flags")
     if type(snapshot.account_login) is not int or snapshot.account_login <= 0:
         raise RiskInputRejected("invalid_account_login")
     if not isinstance(snapshot.account_server, str) or not snapshot.account_server.strip():
@@ -189,6 +195,25 @@ def evaluate_entry_risk(
     slippage = _decimal(candidate.expected_slippage_points, "expected_slippage_points", nonnegative=True)
     stop_distance = _decimal(candidate.stop_distance, "stop_distance", positive=True)
     free_margin = _decimal(candidate.free_margin_pct, "free_margin_pct", nonnegative=True)
+
+    canonical_candidate = {
+        "idempotency_key": candidate.idempotency_key,
+        "symbol": candidate.symbol,
+        "session": candidate.session,
+        "proposed_trade_risk_usd": str(proposed),
+        "quote_age_seconds": candidate.quote_age_seconds,
+        "spread_points": str(spread),
+        "expected_slippage_points": str(slippage),
+        "stop_distance": str(stop_distance),
+        "free_margin_pct": str(free_margin),
+        "has_stop_loss": candidate.has_stop_loss,
+        "has_take_profit": candidate.has_take_profit,
+    }
+    digest = hashlib.sha256(json.dumps(
+        canonical_candidate, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+    ).encode("utf-8")).hexdigest()
+    if not __import__("hmac").compare_digest(digest, candidate.request_hash):
+        raise RiskInputRejected("candidate_request_hash_mismatch")
 
     open_risks = tuple(_decimal(v, "open_position_risk", nonnegative=True) for v in snapshot.open_position_risk_usd)
     pending_risks = tuple(_decimal(v, "pending_entry_risk", nonnegative=True) for v in snapshot.pending_entry_risk_usd)
