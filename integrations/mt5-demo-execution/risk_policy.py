@@ -231,6 +231,8 @@ def evaluate_entry_risk(
         raise RiskInputRejected("risk_snapshot_count_mismatch")
 
     net_daily_pnl = realized + floating + commission + swap
+    if equity != baseline + net_daily_pnl:
+        raise RiskInputRejected("daily_pnl_equity_reconciliation_mismatch")
     daily_loss_pct = max(Decimal("0"), -net_daily_pnl) / baseline * Decimal("100")
     proposed_pct = proposed / equity * Decimal("100")
     projected_open_risk_pct = (sum(open_risks, Decimal("0")) + sum(pending_risks, Decimal("0")) + proposed) / equity * Decimal("100")
