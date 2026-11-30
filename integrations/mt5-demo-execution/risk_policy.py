@@ -7,7 +7,7 @@ broker-currency normalization layer.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from decimal import Decimal
 import re
 from typing import Optional, Tuple
@@ -97,10 +97,31 @@ def policy_missing_fields(policy: DemoRiskPolicy) -> Tuple[str, ...]:
         "partial_fill_policy",
     )
     missing = [name for name in required if getattr(policy, name) is None]
-    if policy.allowed_symbols == ():
-        missing.append("allowed_symbols")
-    if policy.allowed_sessions == ():
-        missing.append("allowed_sessions")
+    for name in ("allowed_symbols", "allowed_sessions"):
+        value = getattr(policy, name)
+        if value is not None and (
+            not isinstance(value, tuple) or not value or
+            any(not isinstance(item, str) or not item.strip() for item in value)
+        ):
+            missing.append(name)
+    for name in ("max_snapshot_age_seconds", "max_quote_age_seconds", "cooldown_seconds"):
+        value = getattr(policy, name)
+        if value is not None and (type(value) is not int or value < 0):
+            missing.append(name)
+    for name in ("per_trade_risk_pct", "daily_loss_limit_pct", "aggregate_open_risk_pct"):
+        value = getattr(policy, name)
+        if not isinstance(value, Decimal) or not value.is_finite() or value <= 0 or value > 100:
+            missing.append(name)
+    for name in ("max_spread_points", "max_slippage_points", "min_stop_distance", "min_free_margin_pct"):
+        value = getattr(policy, name)
+        if value is not None and (
+            not isinstance(value, Decimal) or not value.is_finite() or value < 0
+        ):
+            missing.append(name)
+    if type(policy.max_open_orders_and_positions) is not int or policy.max_open_orders_and_positions < 1:
+        missing.append("max_open_orders_and_positions")
+    if policy.partial_fill_policy is not None and policy.partial_fill_policy != "reconcile_only_no_retry":
+        missing.append("partial_fill_policy")
     return tuple(dict.fromkeys(missing))
 
 
@@ -131,6 +152,10 @@ def evaluate_entry_risk(
         raise RiskInputRejected("invalid_idempotency_key")
     if not re.fullmatch(r"[a-f0-9]{64}", candidate.request_hash or ""):
         raise RiskInputRejected("invalid_request_hash")
+    if type(snapshot.account_login) is not int or snapshot.account_login <= 0:
+        raise RiskInputRejected("invalid_account_login")
+    if not isinstance(snapshot.account_server, str) or not snapshot.account_server.strip():
+        raise RiskInputRejected("invalid_account_server")
     if snapshot.environment != "demo" or snapshot.read_only is not True:
         raise RiskInputRejected("verified_read_only_demo_snapshot_required")
     if snapshot.source != "mt5_authenticated_bridge" or snapshot.currency_basis != "USD":
@@ -141,6 +166,8 @@ def evaluate_entry_risk(
         raise RiskInputRejected("snapshot_and_broker_day_baseline_ids_required")
     if type(snapshot.captured_at_epoch) is not int or type(now_epoch) is not int:
         raise RiskInputRejected("invalid_snapshot_timestamp")
+    if type(candidate.quote_age_seconds) is not int:
+        raise RiskInputRejected("invalid_quote_age")
     age = now_epoch - snapshot.captured_at_epoch
     if age < 0 or age > policy.max_snapshot_age_seconds:
         raise RiskInputRejected("account_snapshot_stale_or_future_dated")
