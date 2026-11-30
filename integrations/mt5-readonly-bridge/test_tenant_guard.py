@@ -157,6 +157,9 @@ class TenantGuardContractTests(unittest.TestCase):
     def test_staging_credentials_are_generated_locally_and_never_printed(self):
         self.assertIn("VOOM-Bridge\\secrets\\staging", STAGING_CREDENTIALS)
         self.assertIn("RandomNumberGenerator", STAGING_CREDENTIALS)
+        self.assertIn("[string] $TenantId", STAGING_CREDENTIALS)
+        self.assertIn("bridge_route_id", STAGING_CREDENTIALS)
+        self.assertNotIn("[guid]::NewGuid()", STAGING_CREDENTIALS)
         self.assertIn("icacls.exe", STAGING_CREDENTIALS)
         self.assertIn("The bearer token was written to the protected token file and was not displayed.", STAGING_CREDENTIALS)
         self.assertNotIn("Write-Host $token", STAGING_CREDENTIALS)
