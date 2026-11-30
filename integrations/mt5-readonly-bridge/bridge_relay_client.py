@@ -250,9 +250,10 @@ async def run_relay(relay_url: str, tenant_id: str, token: str) -> None:
 
 async def main() -> None:
     environment = bridge_environment()
-    secret_root = Path(os.environ["VOOM_BRIDGE_HOME"]) / "secrets"
-    if environment == "staging":
-        secret_root = secret_root / "staging"
+    secret_root = Path(os.environ.get(
+        "MT5_BRIDGE_SECRETS_DIR",
+        str(Path(os.environ["VOOM_BRIDGE_HOME"]) / "secrets")
+    ))
     tenant_id = (secret_root / "mt5-tenant-id.txt").read_text(encoding="utf-8").strip()
     if not TENANT_ID_PATTERN.fullmatch(tenant_id):
         raise RuntimeError("Private " + environment + " MT5 tenant ID is missing or invalid.")
