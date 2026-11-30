@@ -7,8 +7,8 @@ $ErrorActionPreference = 'Stop'
 if (-not $ConfirmSingleTenantRoute) {
     throw 'This operation replaces the STAGING tenant route map. Confirm there is exactly one staging tenant, then rerun with -ConfirmSingleTenantRoute.'
 }
-if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
-    throw 'LOCALAPPDATA is unavailable; run this from the intended Windows user session.'
+if ([string]::IsNullOrWhiteSpace($env:SystemDrive)) {
+    throw 'SystemDrive is unavailable; run this from the intended Windows user session.'
 }
 
 $bridgeHome = Join-Path $env:SystemDrive 'VOOM-Bridge'
