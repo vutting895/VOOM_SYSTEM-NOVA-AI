@@ -26,6 +26,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test tenant-isolated MT5 relay and proxy contracts
+        run: node --test integrations/mt5-bridge-relay/worker.test.mjs integrations/mt5-readonly-proxy/worker.test.mjs
+
       - name: Parse PowerShell bootstrap without running it
         shell: pwsh
         run: |
@@ -95,6 +103,24 @@ jobs:
             throw "Both Worker secret updates must retain the single-tenant replacement guard."
           }
           Write-Host "Both Worker route-map provisioning checks passed."
+
+          $stagingProvisioner = Get-Content -Raw "tools/windows/provision-mt5-relay-route-staging.ps1"
+          if ($stagingProvisioner -notmatch 'ConfirmSingleTenantRoute') {
+            throw "Staging route helper must require explicit single-tenant replacement confirmation."
+          }
+          if ($stagingProvisioner -notmatch "voom-mt5-bridge-relay-staging") {
+            throw "Staging route helper must target the staging relay."
+          }
+          if ($stagingProvisioner -notmatch "voom-mt5-readonly-proxy-staging") {
+            throw "Staging route helper must target the staging proxy."
+          }
+          if ($stagingProvisioner -match "'voom-mt5-bridge-relay'[,)]") {
+            throw "Staging route helper must not target the production relay."
+          }
+          if ($stagingProvisioner -match "'voom-mt5-readonly-proxy'[,)]") {
+            throw "Staging route helper must not target the production proxy."
+          }
+          Write-Host "Staging route helper is restricted to staging Workers."
 
       - name: Assert Bridge stays read-only
         shell: pwsh
