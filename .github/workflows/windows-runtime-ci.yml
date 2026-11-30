@@ -37,7 +37,7 @@ jobs:
       - name: Parse PowerShell bootstrap and bridge launchers without running them
         shell: pwsh
         run: |
-          foreach ($file in @("tools/windows/run-bridge-from-git.ps1", "integrations/mt5-readonly-bridge/run-bridge.ps1", "integrations/mt5-readonly-bridge/run-bridge-staging.ps1", "tools/windows/provision-mt5-relay-route-staging.ps1")) {
+          foreach ($file in @("tools/windows/run-bridge-from-git.ps1", "integrations/mt5-readonly-bridge/run-bridge.ps1", "integrations/mt5-readonly-bridge/run-bridge-staging.ps1", "tools/windows/provision-mt5-relay-route-staging.ps1", "tools/windows/new-staging-bridge-credentials.ps1")) {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$tokens, [ref]$errors) | Out-Null
