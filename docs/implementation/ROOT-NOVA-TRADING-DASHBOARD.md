@@ -5,26 +5,40 @@
 The NOVA Trading Dashboard and MT5 Connection Center are integrated into the existing Root Frontend (Vite + React Router 7). The dashboard is served by the existing root build and Netlify root publish configuration; it is not a second application deployment.
 
 Routes:
-- `/nova-trading` — read-only NOVA trading runtime and risk overview
+- `/nova-trading` — read-only NOVA trading runtime and account overview
 - `/trading` and `/live` — aliases for the NOVA Trading Dashboard
 - `/mt5-connection` — read-only MT5 Bridge connection center
 
-The primary navigation includes a NOVA Trading link.
+## Canonical data services
+
+- Supabase Auth and database: `Voom_system`, project ref `tlyyxufuiimrbaksoitf`
+- Supabase URL: `https://tlyyxufuiimrbaksoitf.supabase.co`
+- Authenticated backend: `https://voom-system-hub.suwapat787.workers.dev`
+- MT5 read-only data path: System Hub → `voom-mt5-readonly-proxy` → tenant-isolated Bridge Relay
+
+The Root Frontend must not connect to the inactive legacy NOVA Supabase project `rovhmjeowracayicbqij`.
 
 ## Runtime configuration
 
-Set `VITE_NOVA_API_BASE_URL` to the approved NOVA API base URL in the Root Frontend deployment environment. Do not put credentials, broker passwords, private keys, service-role keys, or tenant secrets in this variable.
+Set:
+- `VITE_SUPABASE_URL=https://tlyyxufuiimrbaksoitf.supabase.co`
+- `VITE_SUPABASE_ANON_KEY=<Voom_system publishable/anon key>`
+- `VITE_NOVA_API_BASE_URL=https://voom-system-hub.suwapat787.workers.dev`
 
-The page reuses the Root Frontend Supabase Auth session and sends its access token as a Bearer token to the NOVA API. If the API URL or session is missing, the page reports unavailable status; it does not fall back to demo values.
+Only a publishable/anon key belongs in browser configuration. Never put service-role keys, database passwords, broker credentials, private keys, or tenant route secrets in `VITE_*` variables.
+
+The page reuses the Root Frontend Supabase Auth session and sends its access token as a Bearer token. The System Hub validates the token independently and scopes connection records to the authenticated user.
 
 ## API boundary
 
-The Root Frontend calls only:
-- `GET /v1/bridge/status`
-- `GET /v1/bridge/account`
-- `GET /v1/risk/policy`
+The page calls only:
+- `GET /v1/connections`
+- `GET /v1/connections/{id}/status`
+- `GET /v1/connections/{id}/account`
 
-No write methods or order/funds endpoints are implemented. Quotes, candles, positions, pending orders, and historical deals remain unavailable until separately reviewed owner-scoped read-only endpoints exist.
+The dashboard does not call the POST connection check or creation endpoint. It does not call the unavailable `/v1/bridge/*` or `/v1/risk/policy` routes. Risk thresholds remain explicitly unavailable until a reviewed read-only endpoint exists.
+
+Quotes/candles, positions, pending orders, and historical deals remain unavailable until separately reviewed owner-scoped read-only endpoints exist.
 
 ## Safety invariants
 
@@ -34,8 +48,8 @@ No write methods or order/funds endpoints are implemented. Quotes, candles, posi
 - `order_submission_enabled=false`
 - No broker credentials in browser state.
 - Trading Engine and execution authority remain in NOVA backend / terminal-side MT5 bridge.
-- A bridge heartbeat is transport health only, not proof that a strategy is trade-ready.
+- A connection record is not proof of Bridge health; the dashboard marks the Bridge verified only after an authenticated account read succeeds.
 
 ## Deployment gate
 
-The root `netlify.toml` builds the root Vite app and publishes `dist`; after integration it will include these routes. Do not deploy until the exact `VITE_NOVA_API_BASE_URL` value, Auth behavior, CORS policy, and build checks have been verified on the preview deployment.
+The root `netlify.toml` builds the root Vite app and publishes `dist`. Validate Root Frontend Auth against Voom_system, System Hub CORS, authenticated owner-scoped API reads, and the read-only safety contract on a preview before production deployment.
