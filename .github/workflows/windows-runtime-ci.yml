@@ -142,6 +142,7 @@ jobs:
           if ($stagingRunner.Contains('wss://voom-mt5-bridge-relay.suwapat787.workers.dev')) {
             throw "Staging runner must not reference the production relay."
           }
+          $bootstrap = Get-Content -Raw "tools/windows/run-bridge-from-git.ps1"
           if (-not $bootstrap.Contains("[string] $Branch = 'main'") -or -not $bootstrap.Contains('$BridgePort = if ($Staging) { 8788 } else { 8787 }')) {
             throw "Bootstrap must preserve explicit branch selection and environment-specific local ports."
           }
