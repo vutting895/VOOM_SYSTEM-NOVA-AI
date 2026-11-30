@@ -25,7 +25,7 @@
 5. Run the bootstrap from the same Windows user session as MT5:
 
 ```powershell
-& "$env:LOCALAPPDATA\VOOM_SYSTEM\run-bridge-from-git.ps1"
+& "C:\VOOM-Bridge\run-bridge-from-git.ps1"
 ```
 
 The first run clones the selected branch and installs Bridge dependencies if needed. Later runs update to the latest commit on that same branch and reinstall dependencies only when `requirements.txt` changes. It reports the commit used before starting the selected runner.
