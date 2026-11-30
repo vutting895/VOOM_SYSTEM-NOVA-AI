@@ -122,11 +122,11 @@ jobs:
             throw "Staging route helper must not target the production proxy."
           }
           Write-Host "Staging route helper is restricted to staging Workers."
-          if (-not $stagingProvisioner.Contains('VOOM_SYSTEM\secrets\staging')) {
+          if (-not $stagingProvisioner.Contains('VOOM-Bridge\secrets\staging')) {
             throw "Staging route helper must read only the staging credential directory."
           }
           $stagingRunner = Get-Content -Raw "integrations/mt5-readonly-bridge/run-bridge-staging.ps1"
-          if (-not $stagingRunner.Contains('VOOM_SYSTEM\secrets\staging') -or -not $stagingRunner.Contains('voom-mt5-bridge-relay-staging')) {
+          if (-not $stagingRunner.Contains('VOOM-Bridge\secrets\staging') -or -not $stagingRunner.Contains('voom-mt5-bridge-relay-staging')) {
             throw "Staging runner must use isolated staging secrets and the staging relay."
           }
           if ($stagingRunner.Contains('wss://voom-mt5-bridge-relay.suwapat787.workers.dev')) {
