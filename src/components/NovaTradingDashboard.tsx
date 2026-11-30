@@ -67,7 +67,7 @@ export default function NovaTradingDashboard({ view = 'trading' }: { view?: View
   const [refreshing, setRefreshing] = useState(false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
 
-  const refresh = useCallback(async (signal?: AbortSignal) => {
+  const refresh = useCallback(async () => {
     if (!API_BASE_URL || !session?.access_token) {
       setBridge({ data: null, error: !API_BASE_URL ? 'ยังไม่ได้ตั้งค่า NOVA API URL' : 'กรุณาเข้าสู่ระบบก่อน' });
       setAccount({ data: null, error: null });
@@ -81,7 +81,6 @@ export default function NovaTradingDashboard({ view = 'trading' }: { view?: View
       const response = await fetch(`${API_BASE_URL}${path}`, {
         method: 'GET',
         headers: { accept: 'application/json', authorization: `Bearer ${session.access_token}` },
-        signal,
         cache: 'no-store',
       });
       if (response.status === 401) throw new Error('Session ถูกปฏิเสธโดย NOVA API');
@@ -96,7 +95,6 @@ export default function NovaTradingDashboard({ view = 'trading' }: { view?: View
       read<RiskPolicy>('/v1/risk/policy'),
     ]);
 
-    if (signal?.aborted) return;
     setBridge(bridgeResult.status === 'fulfilled'
       ? { data: bridgeResult.value, error: null }
       : { data: null, error: bridgeResult.reason instanceof Error ? bridgeResult.reason.message : 'โหลดสถานะ Bridge ไม่สำเร็จ' });
@@ -111,16 +109,9 @@ export default function NovaTradingDashboard({ view = 'trading' }: { view?: View
   }, [session?.access_token]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void refresh(controller.signal);
-    const timer = window.setInterval(() => {
-      const next = new AbortController();
-      void refresh(next.signal);
-    }, 30_000);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30_000);
+    return () => window.clearInterval(timer);
   }, [refresh]);
 
   const connected = bridge.data?.connected === true;
