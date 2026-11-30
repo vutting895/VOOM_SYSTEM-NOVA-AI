@@ -12,6 +12,9 @@ SOURCE = BRIDGE_PATH.read_text(encoding="utf-8")
 TREE = ast.parse(SOURCE, filename=str(BRIDGE_PATH))
 LAUNCHER = Path(__file__).with_name("run-bridge.ps1").read_text(encoding="utf-8")
 RELAY_CLIENT = Path(__file__).with_name("bridge_relay_client.py").read_text(encoding="utf-8")
+STAGING_LAUNCHER = Path(__file__).with_name("run-bridge-staging.ps1").read_text(encoding="utf-8")
+STAGING_PROVISIONER = (Path(__file__).parents[2] / "tools" / "windows" / "provision-mt5-relay-route-staging.ps1").read_text(encoding="utf-8")
+BOOTSTRAP = (Path(__file__).parents[2] / "tools" / "windows" / "run-bridge-from-git.ps1").read_text(encoding="utf-8")
 
 
 def called_name(node):
@@ -115,15 +118,40 @@ class TenantGuardContractTests(unittest.TestCase):
         self.assertNotIn("cloudflared", LAUNCHER.lower())
         self.assertNotIn("voom.ai", LAUNCHER.lower())
         self.assertNotIn("C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe", LAUNCHER)
+        self.assertIn("MT5_BRIDGE_ENVIRONMENT = 'production'", LAUNCHER)
 
     def test_outbound_relay_uses_stable_workers_dev_and_no_custom_domain(self):
-        self.assertIn("wss://voom-mt5-bridge-relay.suwapat787.workers.dev/connect", RELAY_CLIENT)
+        self.assertIn('"production": "wss://voom-mt5-bridge-relay.suwapat787.workers.dev/connect"', RELAY_CLIENT)
+        self.assertIn('"staging": "wss://voom-mt5-bridge-relay-staging.suwapat787.workers.dev/connect"', RELAY_CLIENT)
+        self.assertIn('DEFAULT_LOCAL_PORTS = {"production": 8787, "staging": 8788}', RELAY_CLIENT)
+        self.assertIn('secret_root = secret_root / "staging"', RELAY_CLIENT)
+        self.assertIn("127.0.0.1", RELAY_CLIENT)
         self.assertNotIn("voom.ai", RELAY_CLIENT.lower())
         self.assertIn("X-VOOM-TENANT-ID", RELAY_CLIENT)
         self.assertIn("Authorization", RELAY_CLIENT)
         self.assertIn('method="GET"', RELAY_CLIENT)
         self.assertNotIn('"/api/orders"', RELAY_CLIENT)
-        self.assertIn("127.0.0.1:8787", RELAY_CLIENT)
+
+    def test_staging_launcher_uses_separate_secrets_and_staging_relay(self):
+        self.assertIn(r"VOOM_SYSTEM\secrets\staging", STAGING_LAUNCHER)
+        self.assertIn("MT5_BRIDGE_ENVIRONMENT = 'staging'", STAGING_LAUNCHER)
+        self.assertIn("MT5_BRIDGE_LOCAL_PORT = '8788'", STAGING_LAUNCHER)
+        self.assertIn("wss://voom-mt5-bridge-relay-staging.suwapat787.workers.dev/connect", STAGING_LAUNCHER)
+        self.assertNotIn("wss://voom-mt5-bridge-relay.suwapat787.workers.dev/connect", STAGING_LAUNCHER)
+
+    def test_staging_provisioner_is_isolated_from_production_credentials_and_workers(self):
+        self.assertIn(r"VOOM_SYSTEM\secrets\staging", STAGING_PROVISIONER)
+        self.assertIn("voom-mt5-bridge-relay-staging", STAGING_PROVISIONER)
+        self.assertIn("voom-mt5-readonly-proxy-staging", STAGING_PROVISIONER)
+        self.assertNotIn("'voom-mt5-bridge-relay'", STAGING_PROVISIONER)
+        self.assertNotIn("'voom-mt5-readonly-proxy'", STAGING_PROVISIONER)
+        self.assertIn("ConfirmSingleTenantRoute", STAGING_PROVISIONER)
+
+    def test_bootstrap_supports_explicit_branch_and_environment_specific_ports(self):
+        self.assertIn("[switch] $Staging", BOOTSTRAP)
+        self.assertIn("[string] $Branch = 'main'", BOOTSTRAP)
+        self.assertIn("$BridgePort = if ($Staging) { 8788 } else { 8787 }", BOOTSTRAP)
+        self.assertIn("$restartArgs += @('-Branch', $Branch)", BOOTSTRAP)
 
 
     def test_quotes_do_not_mutate_market_watch_symbol_visibility(self):
