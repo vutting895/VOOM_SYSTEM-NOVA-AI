@@ -757,3 +757,22 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Safety: `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; no broker write, Demo activation, production deployment, DB/schema, secrets/permissions, billing or infrastructure mutation.
 - Result: risk candidate remains REVIEW_REQUIRED / NOT ACCEPTED; Phase 4 BLOCKED_DEPENDENCY. Main source unchanged by this review; this commit records evidence only.
 - Next: define trusted Bridge snapshot provenance and USD normalization contract from authoritative MT5 account semantics; then add server-owned, immutable Risk Receipt bound to authenticated principal/tenant, account, policy version, intent hash, expiry and idempotency before any Brain integration. Keep Demo adapter preflight-only.
+
+
+## 2026-12-01 — WO-2026-11-26-002 — risk-engine reuse audit
+
+- Timestamp: 2026-12-01 UTC (GitHub connector session).
+- Repository: `vutting895/VOOM_SYSTEM-NOVA-AI`; branch: `main`; before SHA: `75250d854ac4970af2cb1784a84798d88a0c4a2f`.
+- Re-read current Main, local Work Order instructions, central WO-2026-11-26-002, NOVA Skill Orchestrator, Issue #36 and Operations Log. Main-only rule confirmed; no branch/PR delivery.
+- Main Permission Engine source: `integrations/system-hub/permission-engine.js` blob `d95e3de5557267bb64bb4ad3f50022ed34c3333b`. It allows owner-scoped connected Exness Demo read capabilities only; broker mutations, transfer and withdrawal deny; all safety flags false.
+- Main Demo adapter source: `integrations/mt5-demo-execution/adapter.py` blob `9b6dbbd75f8202be827cf995b3086b97a6792733`. Preflight only, riskDecision `not_evaluated`, dispatch false; dispatch function hard-denies. No mutation route added to read-only Bridge.
+- Reuse candidate PR #277 head `e76b8cfffcd4a2bbe8b237abb22a9c5cc6dd3ed9`; merge base `56aa2d865326a28cabd751ba13fe663f8e0a4b6f`; compare to current Main: 55 ahead / 315 behind, diverged. Candidate includes Decimal FX/denomination conversion, Exness USC x0.01 restricted to Cent `c` symbols, MT5 order_calc_profit loss normalization, 1% current-equity per-trade and 10% fixed broker-day-start daily-loss calculations.
+- PR #277 historical exact-head Windows record reports py_compile PASS and 39 tests / 14 subtests PASS. This is old branch-local evidence, not current-Main or current hosted CI evidence. GitHub Actions run `43016596036` has `steps=null`; no hosted test execution is evidenced.
+- PR #277 does not implement 9% aggregate open-risk enforcement, drawdown, concurrency, daily Entry Lock/pending cancellation, kill switch, trusted tenant/account snapshot ownership or execution authorization. It is not a complete Risk Engine.
+- CI collision: PR #277 and PR #278 both add `.circleci/config.yml` with different workflows; they cannot be independently copied/merged without consolidating checks into the canonical config. No CI config changed.
+- Current-Main compare results: PR #276 13 ahead / 315 behind; PR #278 67 ahead / 315 behind; PR #334 20 ahead / 278 behind; PR #336 7 ahead / 278 behind. All diverged from older merge bases; none merged or modified.
+- Correction: prior note alleging a test/source mismatch in the separate risk-policy candidate was corrected in the intervening Main log review. `assertRaisesRegex` substring patterns match the longer implementation exception strings; no test failure established. Candidate tests remain NOT EXECUTED.
+- Issue #36 reuse-audit comment added: `7292739275`.
+- Checks: Main/Work Order/Skill/tracker readback PASS; exact-head comparisons completed; candidate source/README/patch review completed; no tests executed in this session; no E2E.
+- Status: Phase 0 reuse audit advanced; Phase 4 BLOCKED_DEPENDENCY. Next: design a minimal Main-owned trusted integration contract using authenticated server context, verified denomination/FX inputs, broker-day snapshot provenance, 1%/10% policy, 9% aggregate risk, 5 combined positions/orders, and server-owned immutable receipt. Confirm schema ownership and executable test path before runtime changes.
+- Safety: `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; no broker write, Demo activation, deployment, DB/schema, secret/permission, billing or CI policy change.
