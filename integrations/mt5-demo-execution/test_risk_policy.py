@@ -94,6 +94,25 @@ class DemoRiskPolicyTests(unittest.TestCase):
                                 now_epoch=1000, expected_login=12345678,
                                 expected_server="Exness-MT5Trial9")
 
+    def test_owner_confirmed_risk_limits_cannot_be_overridden(self):
+        altered = DemoRiskPolicy(
+            per_trade_risk_pct=D("2.0"),
+            allowed_symbols=("XAUUSDm",),
+            allowed_sessions=("LONDON",),
+            max_snapshot_age_seconds=5,
+            max_quote_age_seconds=2,
+            max_spread_points=D("35"),
+            max_slippage_points=D("20"),
+            min_stop_distance=D("0.50"),
+            min_free_margin_pct=D("100"),
+            cooldown_seconds=30,
+            partial_fill_policy="reconcile_only_no_retry",
+        )
+        with self.assertRaisesRegex(RiskInputRejected, "policy_incomplete:per_trade_risk_pct"):
+            evaluate_entry_risk(snapshot(), candidate(), altered,
+                                now_epoch=1000, expected_login=12345678,
+                                expected_server="Exness-MT5Trial9")
+
     def test_accepts_only_complete_policy_and_valid_demo_snapshot(self):
         result = evaluate_entry_risk(snapshot(), candidate(), complete_policy(),
                                      now_epoch=1000, expected_login=12345678,
