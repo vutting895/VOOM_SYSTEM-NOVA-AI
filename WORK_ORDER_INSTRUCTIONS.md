@@ -110,3 +110,14 @@ The central registry defines approval and scope. This local file adds NOVA-speci
 - Keep ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false. No actual Demo broker write, Demo activation, Live trading, deployment, production DB/schema, secrets/permissions, paid service, or Datacenter mutation.
 - Issue #36 has a legacy PR-only statement that conflicts with the Main-only rule in this file and the user's explicit Main-only approval for WO-2026-11-26-002. This narrow owner-approved exception applies only to WO-2026-11-26-002; do not generalize it to unrelated work. Update Issue #36 to record the exception and retain the general policy outside this Work Order.
 - Continue through approved phases without repeated routine approval. Stop at BLOCKED_DECISION for broker execution/activation, production release, or security/authorization policy changes; stop at BLOCKED_DEPENDENCY for missing identity/schema/test evidence or unavailable test execution.
+
+
+## Approved VOOM Ecosystem Staging API integration — WO-2026-12-01-002
+
+- Central Work Order: https://github.com/vutting895/voom-shared-contracts/blob/main/work-orders/WO-2026-12-01-002-staging-api-integration.md
+- User approved real API integration and Staging-only deployment on 2026-12-01. This does not authorize Production deployment, broker writes, Live Trading, new paid services, or automatic secret/permission changes.
+- NOVA remains main-only under this local instruction. Do not create a feature branch or directly change a Worker outside the canonical source and approved release path.
+- Staging integration must use an isolated, verified Staging Supabase project and Staging-only Worker/UI origins. Do not use the primary `Voom_system` project as a Staging database, do not assume the `Mt5` project is Staging, and do not use the inactive `rovhmjeowracayicbqij` project.
+- Current verified blockers: three Staging Workers reference primary `Voom_system`; `nova-core-api-staging` references an inactive project and is degraded; the Staging MT5 proxy source targets the Production relay; no tenant route bindings exist; CORS/fallback origins include Production UI/services. See WO-2026-12-01-002 live verification addendum.
+- Do not deploy until these environment-isolation and route-isolation blockers are resolved. Any credential/secret or permission changes require a separately explicit approval and a recorded credential-custody procedure.
+- Preserve `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; MT5 remains read-only.
