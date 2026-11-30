@@ -31,7 +31,7 @@ function Invoke-Git {
 
     & git @Arguments
     if ($LASTEXITCODE -ne 0) {
-        throw "Git command failed (exit $LASTEXITCODE): git $($Arguments -join ' ')"
+        throw ('Git command failed (exit ' + $LASTEXITCODE + '): git ' + ($Arguments -join ' '))
     }
 }
 
@@ -50,7 +50,8 @@ try {
     New-Item -ItemType Directory -Path $RuntimeRoot -Force | Out-Null
 
     if (Test-Path -LiteralPath $Checkout) {
-        if (-not (Test-Path -LiteralPath (Join-Path $Checkout '.git'))) {
+        $GitDirectory = Join-Path $Checkout '.git'
+        if (-not (Test-Path -LiteralPath $GitDirectory)) {
             throw "Runtime path exists but is not a Git checkout; nothing was deleted: $Checkout"
         }
 
@@ -122,7 +123,10 @@ try {
     if (Test-Path -LiteralPath $BootstrapSource) {
         $sourceHash = (Get-FileHash -LiteralPath $BootstrapSource -Algorithm SHA256).Hash
         $currentScript = $MyInvocation.MyCommand.Path
-        $currentHash = if (Test-Path -LiteralPath $currentScript) { (Get-FileHash -LiteralPath $currentScript -Algorithm SHA256).Hash } else { '' }
+        $currentHash = ''
+        if (Test-Path -LiteralPath $currentScript) {
+            $currentHash = (Get-FileHash -LiteralPath $currentScript -Algorithm SHA256).Hash
+        }
         if ($sourceHash -ne $currentHash) {
             $temporaryBootstrap = $PersistentBootstrap + '.new'
             Copy-Item -LiteralPath $BootstrapSource -Destination $temporaryBootstrap -Force
@@ -173,7 +177,10 @@ try {
         [System.IO.File]::WriteAllText($RequirementsMarker, $CurrentRequirementsHash, [System.Text.Encoding]::ASCII)
     }
 
-    $Commit = (& git -C $Checkout rev-parse --short HEAD | Select-Object -First 1).Trim()
+    $Commit = (& git -C $Checkout rev-parse --short HEAD).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not determine the checked-out Bridge source revision.'
+    }
     Write-Host "VOOM_SYSTEM Bridge source: $Branch@$Commit"
     Write-Host 'Mode: read-only; this launcher does not enable order execution.'
     Write-Host 'Starting the tenant-guarded MT5 Bridge. Stop it with Ctrl+C.'
