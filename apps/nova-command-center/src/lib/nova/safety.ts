@@ -43,7 +43,11 @@ export function assertReadOnlyRequest(method: string, path: string): void {
   if (method.toUpperCase() !== "GET") {
     throw new Error(`Blocked by safety policy: ${method} ${path} (client is read-only)`);
   }
-  if (isForbiddenPath(path)) {
-    throw new Error(`Blocked by safety policy: ${path} is a trading/funds endpoint`);
+  const pathname = path.split("?", 1)[0] ?? "";
+  if (isForbiddenPath(pathname)) {
+    throw new Error(`Blocked by safety policy: ${pathname} is a trading/funds endpoint`);
+  }
+  if (!(ALLOWED_API_PATHS as readonly string[]).includes(pathname)) {
+    throw new Error(`Blocked by safety policy: ${pathname} is not in the API allowlist`);
   }
 }

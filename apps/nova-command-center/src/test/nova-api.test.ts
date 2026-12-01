@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createApiClient, ApiError } from "@/lib/nova/api";
+import { assertReadOnlyRequest } from "@/lib/nova/safety";
 
 const ok =
   (body: unknown, status = 200) =>
@@ -99,5 +100,23 @@ describe("api client", () => {
       fetchImpl: ok({ status: "ok" }),
     });
     expect((await c.health()).status).toBe("ok");
+  });
+});
+
+describe("API request allowlist", () => {
+  it("allows explicitly listed read-only paths", () => {
+    expect(() => assertReadOnlyRequest("GET", "/v1/bridge/status")).not.toThrow();
+  });
+  it("allows query strings only on explicitly listed paths", () => {
+    expect(() => assertReadOnlyRequest("GET", "/v1/approvals?limit=20")).not.toThrow();
+  });
+  it("blocks GET paths outside the explicit allowlist", () => {
+    expect(() => assertReadOnlyRequest("GET", "/v1/admin/users")).toThrow(/not in the API allowlist/);
+  });
+  it("blocks trading paths even if they are GET requests", () => {
+    expect(() => assertReadOnlyRequest("GET", "/v1/orders")).toThrow(/trading\/funds endpoint/);
+  });
+  it("blocks mutating methods even on allowed paths", () => {
+    expect(() => assertReadOnlyRequest("POST", "/v1/approvals")).toThrow(/client is read-only/);
   });
 });
