@@ -833,3 +833,14 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - AegisNova_FullAdaptive.mq5, AegisNova_WF.csv and NOVA_Export_Historical_M15.ex5 are named in the 2026-11-29 storage report as preservation targets, but exact file paths and backup status are unverified; exact AegisNova source is not present in the current Library title search and was not found in the inspected local paths.
 - Decision: preserve the distinction between an available MQL5 artifact and an accepted 4H Bias + 5M Entry strategy. Do not substitute Nova EA v1.33 or create a new strategy from inference. Obtain exact AegisNova source + dependencies/presets/reports and compare with an approved strategy specification.
 - Safety: no broker calls, order dispatch, MT5 terminal changes, source/runtime implementation, production DB/schema, secret/permission, deployment or billing changes. ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false.
+
+
+## 2026-12-02 — Corrected MT5 directory inventory and account-snapshot probe
+
+- Main before this log entry: f770e05303bbf8cdf1ad9d3dc7a4787c122d6844.
+- **Correction to prior search wording:** a recursive filename-regex scan reported zero .mq5 files but was contradicted by direct directory listings; treat that scan as invalid/incomplete, not proof that no MQL5 files exist.
+- Direct read-only listing of the active-looking MT5 data folder's MQL5 tree shows only MetaQuotes sample Expert Advisors (ExpertMACD, ExpertMAMA, ExpertMAPSAR, standard Free Robots) and WikiFXDefense.ex5. No NOVA/AegisNova EA source or binary was listed. The MT4 data folder contains stock MACD Sample / Moving Average examples and WikiFXDefense.ex4 only. The inspected MQL5 Tester directory contains logs only; no Strategy Tester report artifacts were listed.
+- Current terminal log 20261202.log shows repeated Exness-MT5Trial7 disconnect/re-authorize cycles, and synchronization records repeatedly report 0 positions / 0 orders. This is not proof of a stable continuous connection; the sampled log ends with network scanning and no subsequent successful synchronization in the returned tail.
+- A read-only Python MT5 account/symbol snapshot probe was attempted but could not run because the active Python 3.14 environment does not have the MetaTrader5 module installed. No account balance, equity, currency, contract size, tick values, lot step or current quote was retrieved. No package was installed.
+- Therefore USD 30 Demo starting balance and current instrument contract specifications remain UNVERIFIED. Do not start the Challenge or calculate live sizing until a trusted read-only Bridge snapshot works and identity/session freshness is proven.
+- No broker write, MT5 chart/EA attach, terminal setting change, Python package install, source change, DB/schema/secret/permission change, deployment or billing change occurred. All execution flags remain false.
