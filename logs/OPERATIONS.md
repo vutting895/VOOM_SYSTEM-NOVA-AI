@@ -809,3 +809,15 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Decision: do not implement or enable a broker dispatch path until the trusted account/position/order snapshot source, currency/contract specification provenance, durable audit/intent storage ownership, kill-switch authority and accepted 4H/5M EA are established. This is `BLOCKED_DEPENDENCY`, not approval rejection.
 - Safety: `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; no source/runtime code, broker, MT5 terminal, database, secret, permission, CI policy, deployment, billing or infrastructure state changed in this preflight.
 - Next: resolve trusted Bridge account/quote/position/order evidence and persistence/audit ownership; obtain the canonical accepted 4H Bias + 5M Entry EA/build from the Datacenter research owner; then design and implement Risk Gateway → Kill Switch → durable Idempotency/reconciliation → native Tester/OOS and security Acceptance in small Main-only slices.
+
+
+## 2026-12-02 — Library EA artifact review and strategy mismatch correction
+
+- Main at review start: 8ecad77b67a53f7f07854c4dbb3a7bb9b38e2ec1.
+- Library search surfaced Nova_EA_v1.33_SAFE.mq5 (310,418 bytes, 5,409 rendered lines) plus a duplicate-named copy. This corrects the earlier broad wording: an EA source artifact exists in the Library, although none was found in the inspected Windows terminal paths or canonical NOVA repository.
+- Static source review: default analysis timeframe is M15; MTF filter combines D1/H4/H1 trend, Heikin direction H4/H1/M30/M15/M5, an H4 20-bar range check, H1 BOS/wick confirmation, and a final M5 Heikin component. M5 is not the sole entry timeframe. This is not the user's exclusive 4H Bias + 5M Entry strategy.
+- The source contains broker order-send and position-management paths; InpTradeEnabled defaults false. It was not compiled, installed, attached, or executed. No broker order was sent.
+- Storage inspection PDF names AegisNova_FullAdaptive.mq5, NOVA_Export_Historical_M15.ex5 and AegisNova_WF.csv as preservation targets but states their exact paths and backup status are unverified. Those exact artifacts remain unlocated.
+- Decision: do not use Nova EA v1.33 as a substitute. Treat it as a separate strategy family requiring independent identity, source/dependency/preset checks, native compile and full backtest if later approved.
+- Next: obtain fresh read-only inventory of preserved MT4/MT5 directories and exact SHA-256 for AegisNova and all dependencies; recover strategy spec and M5/H4 data with provenance. No source/runtime, terminal, broker, database, deployment or configuration mutation in this review.
+- Safety flags unchanged: ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false.
