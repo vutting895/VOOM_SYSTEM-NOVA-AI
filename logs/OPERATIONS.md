@@ -776,3 +776,18 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Checks: Main/Work Order/Skill/tracker readback PASS; exact-head comparisons completed; candidate source/README/patch review completed; no tests executed in this session; no E2E.
 - Status: Phase 0 reuse audit advanced; Phase 4 BLOCKED_DEPENDENCY. Next: design a minimal Main-owned trusted integration contract using authenticated server context, verified denomination/FX inputs, broker-day snapshot provenance, 1%/10% policy, 9% aggregate risk, 5 combined positions/orders, and server-owned immutable receipt. Confirm schema ownership and executable test path before runtime changes.
 - Safety: `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`; no broker write, Demo activation, deployment, DB/schema, secret/permission, billing or CI policy change.
+
+
+## 2026-12-02 — WO-2026-11-26-002 — user-approved Demo-only execution scope extension
+
+- Timestamp: 2026-12-02 Asia/Bangkok.
+- Repository: `vutting895/VOOM_SYSTEM-NOVA-AI`; branch: `main`; baseline before this documentation sequence: `a482f2b23b78403789b5a80bb165ffd9be2b3cc0`.
+- Central registry: `vutting895/voom-shared-contracts`; WO-2026-11-26-002 amended and committed as `3248b80325c597bd586ff2e4e770d43c48125597`.
+- Approval: user explicitly approved developing conditional Exness MT5 Demo-only execution for the NOVA $30 → $100 Daily Challenge, gated by Risk Gateway, Kill Switch, Idempotency and Acceptance. This is a narrow extension to WO-2026-11-26-002 only.
+- Challenge parameters recorded: verify USD 30 Demo balance; exclusive 4H Bias + 5M Entry; Win Rate >60% AND Daily ROI >60%; USD 100/day aspiration; performance target is not guaranteed. Require at least 30 closed OOS trades, net-of-cost PnL, PF >1.0 and walk-forward evidence.
+- Mandatory pre-dispatch gates: trusted server-side risk decision and immutable intent-bound receipt; currency/USD normalization and broker snapshot provenance; per-trade/daily/aggregate risk and order limits; fail-closed server-side kill switch; durable idempotency, replay/duplicate/expiry protection and broker reconciliation; strategy/native Strategy Tester/OOS acceptance; stable authenticated Demo runtime; independent security review; exact-SHA executed tests; rollback/runbook; final evidence-backed Acceptance record.
+- Conditional authority: after every gate is explicitly PASS, Demo adapter may be enabled for Exness MT5 Demo only. Until then `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`. Live Trading is prohibited permanently under this extension. No real-money funding, Live credentials/endpoints, transfers, withdrawals, production deployment/schema/secrets/permissions or generic MT5 mutation API.
+- Pre-existing blockers retained: no correct 4H Bias + 5M Entry EA was found in the inspected Windows terminal data path; repeated MT5 reconnects were observed; current USD 30 balance was not verified; Risk Gateway/kill-switch/idempotency/full acceptance are not proven. No broker order sent and no flags changed.
+- Checks: central Work Order amended; NOVA local instructions and local Work Order updated; Issue #36 synchronization pending. Documentation-only changes; no runtime source, broker, terminal, production configuration or deployment changed.
+- Status: scope extension APPROVED; engineering IN_PROGRESS / BLOCKED by implementation and verification dependencies. Dispatch remains DISABLED.
+- Next: update Issue #36, then implement in the authorized NOVA workflow after exact-Main preflight; build/verify the 4H Bias + 5M Entry EA, Risk Gateway, Kill Switch, Idempotency and full Acceptance evidence.
