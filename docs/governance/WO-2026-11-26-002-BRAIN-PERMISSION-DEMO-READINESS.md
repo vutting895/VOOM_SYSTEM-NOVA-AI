@@ -72,3 +72,13 @@ Phase 0 IN_PROGRESS. No runtime code, broker mutation, test PASS, deployment or 
 - Exact Main combined status: CircleCI Pipeline ERROR (#2533), Vercel deployment-context failures, no GitHub Actions run returned. Provider status does not prove source tests executed or failed.
 - Netlify production remains on older published commit 03b71d01ce2ddedf7da1ee17d296f8880dde6e10; latest listed production deploys are skipped for credit usage exceeded.
 - Work remains IN_PROGRESS; route integration tests and full Worker bundle tests remain NOT EXECUTED. Broker dispatch and all trading flags remain hard-disabled.
+
+
+### Approved NOVA Challenge Demo-only Execution extension — 2026-12-02
+
+- Central Work Order `WO-2026-11-26-002` was amended on 2026-12-02 after explicit user approval. Central registry commit: `3248b80325c597bd586ff2e4e770d43c48125597`.
+- Conditional scope: develop and validate actual broker-write capability for Exness MT5 Demo only. This is not permission for immediate order dispatch. Dispatch remains disabled until Risk Gateway, Kill Switch, Idempotency, Strategy/Runtime Security and final Acceptance evidence all pass.
+- Challenge: USD 30 Demo starting balance (must be verified), exclusive strategy 4H Bias + 5M Entry, Win Rate >60% AND Daily ROI >60%, aspiration USD 100/day. These are targets, not guarantees. Require at least 30 closed OOS trades, net-of-cost evidence, PF >1.0 and walk-forward robustness before strategy acceptance.
+- Required controls: trusted authenticated server-side account/tenant context; verified account currency/denomination and USD normalization; fresh broker snapshots; per-trade/daily/aggregate risk and position limits; immutable intent-bound risk receipt; server-side fail-closed kill switch; durable intent and idempotency key; replay/duplicate/expiry protection; broker reconciliation and no blind retry after ambiguous submission; independent security review; exact-SHA executed tests and rollback/runbook.
+- Only after final Acceptance may ordersEnabled and executionEnabled be enabled for the isolated Exness Demo adapter. liveTradingEnabled must remain false and enforced server-side at all times. No Live credentials/endpoints, real-money funding, transfers, withdrawals, production deployment/schema/secrets/permissions or generic MT5 mutation API.
+- This is a narrow exception to the prior Demo read-only restriction for WO-2026-11-26-002 only. It does not alter general NOVA or other Work Order policies.
