@@ -131,3 +131,14 @@ The central registry defines approval and scope. This local file adds NOVA-speci
 - Required controls: trusted authenticated server-side account/tenant context; verified account currency/denomination and USD normalization; fresh broker snapshots; per-trade/daily/aggregate risk and position limits; immutable intent-bound risk receipt; server-side fail-closed kill switch; durable intent and idempotency key; replay/duplicate/expiry protection; broker reconciliation and no blind retry after ambiguous submission; independent security review; exact-SHA executed tests and rollback/runbook.
 - Only after final Acceptance may ordersEnabled and executionEnabled be enabled for the isolated Exness Demo adapter. liveTradingEnabled must remain false and enforced server-side at all times. No Live credentials/endpoints, real-money funding, transfers, withdrawals, production deployment/schema/secrets/permissions or generic MT5 mutation API.
 - This is a narrow exception to the prior Demo read-only restriction for WO-2026-11-26-002 only. It does not alter general NOVA or other Work Order policies.
+
+
+## Owner-approved Demo risk policy parameters — 2026-12-02
+
+- Per-trade planned loss cap: **1.0% of current verified USD-normalized equity**.
+- Broker-day cumulative loss lock: **10.0% of the broker-day starting equity**, measured against the persisted broker-day opening snapshot and reconciled realized + unrealized PnL and applicable costs.
+- Aggregate open risk ceiling: **9.0% of verified USD-normalized equity** across active positions and reserved/in-flight intents.
+- Maximum concurrency: **5 combined open positions and pending/in-flight order intents**; count broker state and durable reservations together to prevent duplicate or concurrent bypass.
+- Any unknown currency/denomination, contract/tick-value, stale account/quote/position/order snapshot, missing SL, missing cost estimate, missing day-start snapshot, or reconciliation ambiguity must fail closed.
+- These are risk-policy ceilings, not promises that a minimum lot can be traded safely. If broker minimum volume exceeds the 1% loss cap, reject the trade; never round lot size upward to meet minimum volume.
+- These values are policy requirements to implement and test, not evidence that the current Risk Gateway enforces them. They do not authorize Live Trading.
