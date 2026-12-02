@@ -821,3 +821,15 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Decision: do not use Nova EA v1.33 as a substitute. Treat it as a separate strategy family requiring independent identity, source/dependency/preset checks, native compile and full backtest if later approved.
 - Next: obtain fresh read-only inventory of preserved MT4/MT5 directories and exact SHA-256 for AegisNova and all dependencies; recover strategy spec and M5/H4 data with provenance. No source/runtime, terminal, broker, database, deployment or configuration mutation in this review.
 - Safety flags unchanged: ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false.
+
+
+## 2026-12-02 — NOVA Challenge policy thresholds and fresh Windows EA inventory
+
+- Main before this log entry: bea95b7ebec50293e5e3126a754031e1326b2829.
+- Central Work Order numeric risk policy committed to voom-shared-contracts as 1c622252f7409cb668c22c91e505a0607a15bd7b; NOVA WORK_ORDER_INSTRUCTIONS.md commit e73d4dc7ba9854c27277aa1219e5da5d3ea38992; NOVA local WO commit bea95b7ebec50293e5e3126a754031e1326b2829.
+- Numeric Demo risk ceilings now explicit in central/local Work Order: max planned loss 1.0% current verified USD-normalized equity per trade; 10.0% broker-day loss from persisted day-start equity; 9.0% aggregate open risk across active positions and reserved/in-flight intents; maximum 5 combined open positions and pending/in-flight order intents. Minimum lot exceeding the 1% cap must be rejected, never rounded upward. These are requirements, not claims of runtime enforcement.
+- Remote Desktop Commander device 10_3_6_9 was online. Fresh read-only file search on C:\Users\Administrator and C:\MT5 found zero .mq5 files (searches completed; no matches). C:\MT4 root listing contains no MQL4/Experts tree; no .mq4 matches were found in the bounded scan. C:\found.000 listing showed recovered Python bytecode only in the inspected depth; no file was moved or altered.
+- Library artifact Nova_EA_v1.33_SAFE.mq5 remains a non-matching candidate: default InpAnalysisTF=PERIOD_M15; MTF uses D1/H4/H1 and Heikin alignment H4/H1/M30/M15/M5; M5 is a filter, not the exclusive entry timeframe. It contains order-send logic, though InpTradeEnabled defaults false. It was not compiled or installed.
+- AegisNova_FullAdaptive.mq5, AegisNova_WF.csv and NOVA_Export_Historical_M15.ex5 are named in the 2026-11-29 storage report as preservation targets, but exact file paths and backup status are unverified; exact AegisNova source is not present in the current Library title search and was not found in the inspected local paths.
+- Decision: preserve the distinction between an available MQL5 artifact and an accepted 4H Bias + 5M Entry strategy. Do not substitute Nova EA v1.33 or create a new strategy from inference. Obtain exact AegisNova source + dependencies/presets/reports and compare with an approved strategy specification.
+- Safety: no broker calls, order dispatch, MT5 terminal changes, source/runtime implementation, production DB/schema, secret/permission, deployment or billing changes. ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false.
