@@ -859,3 +859,14 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Current combined Main CI status remains CircleCI Pipeline error + Vercel failure; no new test PASS is claimed. No CI runner evidence for the current exact Main source tests.
 - Decision: do not wire caller-supplied RiskWorker values or the read-only Bridge directly into any dispatch path. First add trusted account/quote/position/open-order/instrument-spec snapshot contract and persisted broker-day start state; then implement a server-owned risk evaluation and immutable receipt, kill switch, durable idempotency/reconciliation, with exact-SHA tests.
 - No source/runtime, Bridge, terminal, broker, database/schema, secret/permission, deployment or billing changes. ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false.
+
+
+## 2026-12-02 — Local Bridge runtime availability check
+
+- Main before this log entry: 3ef01b85aa6e37b357d2710dc2fc2bafb84df515.
+- Read-only process inventory found no Python MT5 Bridge process. The only Python process tied to the local workspace is the Datacenter virtual environment; its Python interpreter does not have the MetaTrader5 module installed.
+- Read-only listener check found no process listening on the documented local Bridge ports 8787 or 8000. Therefore no local authenticated Bridge endpoint was available for a fresh /api/account or /api/quotes request during this check.
+- No attempt was made to install packages, start a Bridge service, create/compile/run an MQL5 script, read tenant secret values, or change terminal settings. The currently running MT5 terminal and its account session were not modified.
+- Consequence: fresh authenticated Demo account, quotes, positions, orders and instrument contract/tick specifications remain unavailable. Do not claim current balance USD 30 or stable Bridge connectivity.
+- Next dependency: provision/recover the approved isolated read-only Bridge runtime with a supported Python environment and tenant config through the governed setup path; then validate authenticated GET account/quotes/history and full snapshot provenance before Risk Gateway integration. No dispatch path until all gates pass.
+- Safety flags remain ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false.
