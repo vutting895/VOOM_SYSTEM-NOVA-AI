@@ -4,11 +4,16 @@ The browser is untrusted. All authorization happens in the Worker.
 
 ## Auth
 - Every endpoint except `/v1/health` requires `Authorization: Bearer <Supabase access token>`.
-- Worker verifies the JWT against Supabase JWKS (`https://rovhmjeowracayicbqij.supabase.co/auth/v1/.well-known/jwks.json`), checks `exp`, `aud=authenticated`.
+- Canonical Supabase project is `Voom_system` (`tlyyxufuiimrbaksoitf`); the former NOVA-specific project is inactive.
+- If this standalone Worker uses JWKS validation, the JWKS URL must be `https://tlyyxufuiimrbaksoitf.supabase.co/auth/v1/.well-known/jwks.json`; validate `exp` and `aud=authenticated`.
 - Role = `app_metadata.nova_role` ∈ {admin, operator, viewer}. Missing/unknown ⇒ **403** (fail closed). Never read `user_metadata`.
 - 401 = bad/missing token, 403 = insufficient role.
 
-## Endpoints (GET only, read-only)
+## Endpoint compatibility note
+
+This is the standalone NOVA Command Center contract. The Root Frontend Trading Dashboard does not call these legacy `/v1/bridge/*` routes. It uses the deployed System Hub routes documented in `docs/implementation/ROOT-NOVA-TRADING-DASHBOARD.md`.
+
+## Endpoints (planned read-only contract)
 | Path | Min role | Response |
 |---|---|---|
 | `/v1/health` | none | `{status:"ok"\|"degraded"\|"down", version, time, liveTrading:false, brokerWrites:false}` |
@@ -22,20 +27,11 @@ The browser is untrusted. All authorization happens in the Worker.
 | `/v1/assistant/status` | viewer | `{provider,model,ready}` |
 
 ## Explicitly out of scope
-No order placement, position close, withdrawal, transfer, deposit or account mutation endpoints. The client blocks any non-GET call and any path matching order/withdraw/transfer/deposit (`src/lib/nova/safety.ts`).
+
+No order placement, position close, withdrawal, transfer, deposit or account mutation endpoints. The Root Frontend dashboard blocks non-GET calls and uses only the owner-scoped System Hub read endpoints.
 
 ## Future write endpoints (not implemented)
+
 Emergency-stop and approval decisions must be POSTs on the Worker with role checks, idempotency keys, and an audit row written with the service role into `nova.*`. The UI must only show "confirmed" after the Worker returns confirmation.
 
-## Worker skeleton
-```ts
-export interface Env { SUPABASE_URL: string; ALLOWED_ORIGIN: string; /* secrets via wrangler secret put */ }
-export default {
-  async fetch(req: Request, env: Env) {
-    if (req.method !== "GET") return new Response("Method not allowed", { status: 405 });
-    // CORS: allow only env.ALLOWED_ORIGIN
-    // verify JWT with jose.createRemoteJWKSet(...), derive role, route, respond JSON
-  },
-};
-```
-Secrets (`wrangler secret put`): model provider key, MT5 bridge credentials, Supabase service role (only if writing audit rows).
+Secrets (`wrangler secret put`): model provider key, MT5 bridge credentials, Supabase service role (only if writing audit rows). Never expose service-role credentials to a browser.

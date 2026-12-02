@@ -20,10 +20,11 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      # Canonical shared Supabase project. Keep this explicit so stale repository secrets cannot revert production Workers.
+      SUPABASE_URL: https://tlyyxufuiimrbaksoitf.supabase.co
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       DATACENTER_MCP_URL: ${{ vars.DATACENTER_MCP_URL }}
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: https://tlyyxufuiimrbaksoitf.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       NEXT_PUBLIC_SYSTEM_HUB_URL: ${{ vars.NEXT_PUBLIC_SYSTEM_HUB_URL || 'https://voom-system-hub.suwapat787.workers.dev' }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY || vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAFlosj98ci8iYugG' }}
@@ -40,7 +41,7 @@ jobs:
         shell: bash
         run: |
           missing=()
-          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_PUBLISHABLE_KEY; do
             if [ -z "${!key}" ]; then
               missing+=("$key")
             fi
@@ -49,7 +50,16 @@ jobs:
             echo "Deployment blocked. Configure the required GitHub Actions secrets (names only): ${missing[*]}"
             exit 1
           fi
-          echo "Required Cloudflare deployment configuration is present."
+          if [ "$SUPABASE_URL" != "https://tlyyxufuiimrbaksoitf.supabase.co" ]; then
+            echo "Deployment blocked: Supabase target is not the canonical Voom_system project."
+            exit 1
+          fi
+          code="$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' -H "apikey: $SUPABASE_PUBLISHABLE_KEY" "$SUPABASE_URL/auth/v1/settings" || true)"
+          if [ "$code" != "200" ]; then
+            echo "Deployment blocked: the configured public Supabase key does not authenticate against Voom_system (HTTP $code)."
+            exit 1
+          fi
+          echo "Cloudflare configuration and canonical Voom_system Supabase key are verified."
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
