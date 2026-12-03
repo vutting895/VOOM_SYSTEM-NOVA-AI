@@ -18,9 +18,12 @@ from urllib.request import Request, urlopen
 
 from websockets.asyncio.client import connect
 
-RELAY_HOST = "voom-mt5-bridge-relay.suwapat787.workers.dev"
-DEFAULT_RELAY_URL = "wss://voom-mt5-bridge-relay.suwapat787.workers.dev/connect"
-LOCAL_ORIGIN = "http://127.0.0.1:8787"
+RELAY_URLS = {
+    "production": "wss://voom-mt5-bridge-relay.suwapat787.workers.dev/connect",
+    "staging": "wss://voom-mt5-bridge-relay-staging.suwapat787.workers.dev/connect",
+}
+DEFAULT_ENVIRONMENT = "production"
+DEFAULT_LOCAL_PORTS = {"production": 8787, "staging": 8788}
 MAX_MESSAGE_BYTES = 1024 * 1024
 TENANT_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{8,100}$")
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]{1,64}$")
@@ -28,11 +31,33 @@ ALLOWED_PATHS = {"/health", "/api/account", "/api/symbols", "/api/quotes", "/api
 TIMEFRAMES = {"M1", "M5", "M15", "M30", "H1", "H4", "D1"}
 
 
-def validate_relay_url(value: str) -> str:
+def bridge_environment() -> str:
+    value = os.environ.get("MT5_BRIDGE_ENVIRONMENT", DEFAULT_ENVIRONMENT).strip().lower()
+    if value not in RELAY_URLS:
+        raise RuntimeError("Bridge environment must be production or staging.")
+    return value
+
+
+def local_port(environment: str) -> int:
+    raw = os.environ.get("MT5_BRIDGE_LOCAL_PORT", str(DEFAULT_LOCAL_PORTS[environment])).strip()
+    if not raw.isdigit() or not 1024 <= int(raw) <= 65535:
+        raise RuntimeError("Local Bridge port is invalid.")
+    return int(raw)
+
+
+def local_origin() -> str:
+    environment = bridge_environment()
+    return "http://127.0.0.1:" + str(local_port(environment))
+
+
+def validate_relay_url(value: str, environment: str = DEFAULT_ENVIRONMENT) -> str:
+    if environment not in RELAY_URLS:
+        raise ValueError("Bridge environment is not allowlisted.")
+    expected = urlsplit(RELAY_URLS[environment])
     parsed = urlsplit(value)
     if (
         parsed.scheme != "wss"
-        or parsed.hostname != RELAY_HOST
+        or parsed.hostname != expected.hostname
         or parsed.path != "/connect"
         or parsed.username
         or parsed.password
@@ -40,7 +65,7 @@ def validate_relay_url(value: str) -> str:
         or parsed.query
         or parsed.fragment
     ):
-        raise ValueError("Relay URL must use the approved HTTPS Worker endpoint.")
+        raise ValueError("Relay URL must match the approved Worker for this environment.")
     return value
 
 
@@ -115,7 +140,7 @@ def local_read(path: str, tenant_id: str, token: str) -> tuple[int, str]:
         return 400, json.dumps({"error": "read_path_not_allowed", "mode": "read-only", "order_submission_enabled": False})
 
     request = Request(
-        LOCAL_ORIGIN + safe_path,
+        local_origin() + safe_path,
         headers={
             "Authorization": "Bearer " + token,
             "X-VOOM-TENANT-ID": tenant_id,
@@ -224,16 +249,25 @@ async def run_relay(relay_url: str, tenant_id: str, token: str) -> None:
 
 
 async def main() -> None:
-    tenant_id = Path(os.path.join(os.environ["LOCALAPPDATA"], "VOOM_SYSTEM", "secrets", "mt5-tenant-id.txt")).read_text(encoding="utf-8").strip()
+    environment = bridge_environment()
+    secret_root = Path(os.environ.get(
+        "MT5_BRIDGE_SECRETS_DIR",
+        str(Path(os.environ["VOOM_BRIDGE_HOME"]) / "secrets")
+    ))
+    tenant_id = (secret_root / "mt5-tenant-id.txt").read_text(encoding="utf-8").strip()
     if not TENANT_ID_PATTERN.fullmatch(tenant_id):
-        raise RuntimeError("Private MT5 tenant ID is missing or invalid.")
+        raise RuntimeError("Private " + environment + " MT5 tenant ID is missing or invalid.")
 
-    token_path = Path(os.environ["LOCALAPPDATA"]) / "VOOM_SYSTEM" / "secrets" / ("mt5-bridge-" + tenant_id + ".token")
+    token_path = secret_root / ("mt5-bridge-" + tenant_id + ".token")
     token = token_path.read_text(encoding="utf-8").strip()
     if len(token) < 32:
-        raise RuntimeError("Private tenant-specific bridge token is missing or invalid.")
+        raise RuntimeError("Private " + environment + " tenant-specific bridge token is missing or invalid.")
 
-    relay_url = validate_relay_url(os.environ.get("MT5_BRIDGE_RELAY_URL", DEFAULT_RELAY_URL))
+    port = local_port(environment)
+    relay_url = validate_relay_url(
+        os.environ.get("MT5_BRIDGE_RELAY_URL", RELAY_URLS[environment]),
+        environment
+    )
     root = Path(__file__).resolve().parent
     bridge_process = await asyncio.create_subprocess_exec(
         sys.executable,
@@ -243,7 +277,7 @@ async def main() -> None:
         "--host",
         "127.0.0.1",
         "--port",
-        "8787",
+        str(port),
         cwd=str(root)
     )
     try:

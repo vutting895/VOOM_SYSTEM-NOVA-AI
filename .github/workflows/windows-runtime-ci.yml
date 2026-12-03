@@ -26,18 +26,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Parse PowerShell bootstrap without running it
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test tenant-isolated MT5 relay and proxy contracts
+        run: node --test integrations/mt5-bridge-relay/worker.test.mjs integrations/mt5-readonly-proxy/worker.test.mjs
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run static Windows Bridge tenant guard tests
+        run: python -m unittest discover -s integrations/mt5-readonly-bridge -p "test_*.py" -v
+
+      - name: Parse PowerShell bootstrap and bridge launchers without running them
         shell: pwsh
         run: |
-          $path = (Resolve-Path "tools/windows/run-bridge-from-git.ps1").Path
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count -gt 0) {
-            $errors | Format-List
-            throw "PowerShell parser reported $($errors.Count) error(s)."
+          foreach ($file in @("tools/windows/run-bridge-from-git.ps1", "integrations/mt5-readonly-bridge/run-bridge.ps1", "integrations/mt5-readonly-bridge/run-bridge-staging.ps1", "tools/windows/provision-mt5-relay-route-staging.ps1", "tools/windows/new-staging-bridge-credentials.ps1")) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              foreach ($parseError in $errors) {
+                Write-Error ("{0}: line {1}, column {2}, token '{3}': {4}" -f $file, $parseError.Extent.StartLineNumber, $parseError.Extent.StartColumnNumber, $parseError.Extent.Text, $parseError.Message)
+              }
+              throw "PowerShell parser reported $($errors.Count) error(s) in $file."
+            }
           }
-          Write-Host "PowerShell bootstrap syntax is valid."
+          Write-Host "PowerShell production and staging scripts parse successfully."
 
       - name: Assert bootstrap validates the expected repository without pipeline exit-code ambiguity
         shell: pwsh
@@ -95,6 +114,38 @@ jobs:
             throw "Both Worker secret updates must retain the single-tenant replacement guard."
           }
           Write-Host "Both Worker route-map provisioning checks passed."
+
+          $stagingProvisioner = Get-Content -Raw "tools/windows/provision-mt5-relay-route-staging.ps1"
+          if ($stagingProvisioner -notmatch 'ConfirmSingleTenantRoute') {
+            throw "Staging route helper must require explicit single-tenant replacement confirmation."
+          }
+          if ($stagingProvisioner -notmatch "voom-mt5-bridge-relay-staging") {
+            throw "Staging route helper must target the staging relay."
+          }
+          if ($stagingProvisioner -notmatch "voom-mt5-readonly-proxy-staging") {
+            throw "Staging route helper must target the staging proxy."
+          }
+          if ($stagingProvisioner -match "'voom-mt5-bridge-relay'[,)]") {
+            throw "Staging route helper must not target the production relay."
+          }
+          if ($stagingProvisioner -match "'voom-mt5-readonly-proxy'[,)]") {
+            throw "Staging route helper must not target the production proxy."
+          }
+          Write-Host "Staging route helper is restricted to staging Workers."
+          if (-not ($stagingProvisioner.Contains('VOOM-Bridge') -and $stagingProvisioner.Contains('secrets\staging'))) {
+            throw "Staging route helper must read only the staging credential directory."
+          }
+          $stagingRunner = Get-Content -Raw "integrations/mt5-readonly-bridge/run-bridge-staging.ps1"
+          if (-not ($stagingRunner.Contains('VOOM_BRIDGE_HOME') -and $stagingRunner.Contains('secrets\staging')) -or -not $stagingRunner.Contains('voom-mt5-bridge-relay-staging')) {
+            throw "Staging runner must use isolated staging secrets and the staging relay."
+          }
+          if ($stagingRunner.Contains('wss://voom-mt5-bridge-relay.suwapat787.workers.dev')) {
+            throw "Staging runner must not reference the production relay."
+          }
+          $bootstrap = Get-Content -Raw "tools/windows/run-bridge-from-git.ps1"
+          if (-not $bootstrap.Contains('[string] $Branch = ''main''') -or -not $bootstrap.Contains('$BridgePort = if ($Staging) { 8788 } else { 8787 }')) {
+            throw "Bootstrap must preserve explicit branch selection and environment-specific local ports."
+          }
 
       - name: Assert Bridge stays read-only
         shell: pwsh

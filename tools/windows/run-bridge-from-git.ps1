@@ -1,18 +1,27 @@
 #Requires -Version 5.1
+param(
+    [switch] $Staging,
+    [string] $Branch = 'main'
+)
+
 $ErrorActionPreference = 'Stop'
 
 # This small bootstrap is the only source launcher that needs to stay outside Git.
-# All application code is pulled from the private repository's main branch.
+# All application code is pulled from the selected private repository branch.
 $RepositoryUrl = 'https://github.com/vutting895/VOOM_SYSTEM-NOVA-AI.git'
-$Branch = 'main'
-$LocalRoot = Join-Path $env:LOCALAPPDATA 'VOOM_SYSTEM'
+$LocalRoot = Join-Path $env:SystemDrive 'VOOM-Bridge'
 $RuntimeRoot = Join-Path $LocalRoot 'runtime'
 $Checkout = Join-Path $RuntimeRoot 'repo'
 $BridgeRelativePath = 'integrations/mt5-readonly-bridge'
 $WindowsToolsRelativePath = 'tools/windows'
 $PersistentBootstrap = Join-Path $LocalRoot 'run-bridge-from-git.ps1'
+if ([string]::IsNullOrWhiteSpace($Branch) -or $Branch.Contains('..') -or $Branch.StartsWith('/') -or $Branch.EndsWith('/')) {
+    throw 'Git branch name is invalid.'
+}
 $BridgeRoot = Join-Path $Checkout 'integrations\mt5-readonly-bridge'
-$BridgeLauncher = Join-Path $BridgeRoot 'run-bridge.ps1'
+$BridgePort = if ($Staging) { 8788 } else { 8787 }
+$BridgeLauncherName = if ($Staging) { 'run-bridge-staging.ps1' } else { 'run-bridge.ps1' }
+$BridgeLauncher = Join-Path $BridgeRoot $BridgeLauncherName
 
 function Invoke-Git {
     param(
@@ -22,12 +31,12 @@ function Invoke-Git {
 
     & git @Arguments
     if ($LASTEXITCODE -ne 0) {
-        throw "Git command failed (exit $LASTEXITCODE): git $($Arguments -join ' ')"
+        throw ('Git command failed (exit ' + $LASTEXITCODE + '): git ' + ($Arguments -join ' '))
     }
 }
 
-if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
-    throw 'LOCALAPPDATA is unavailable; run this script in the signed-in Windows user session.'
+if ([string]::IsNullOrWhiteSpace($env:SystemDrive)) {
+    throw 'SystemDrive is unavailable; run this script in the signed-in Windows user session.'
 }
 if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) {
     throw 'Git for Windows is required. Install Git and configure private GitHub access with Git Credential Manager; do not put a token in this script.'
@@ -41,7 +50,8 @@ try {
     New-Item -ItemType Directory -Path $RuntimeRoot -Force | Out-Null
 
     if (Test-Path -LiteralPath $Checkout) {
-        if (-not (Test-Path -LiteralPath (Join-Path $Checkout '.git'))) {
+        $GitDirectory = Join-Path $Checkout '.git'
+        if (-not (Test-Path -LiteralPath $GitDirectory)) {
             throw "Runtime path exists but is not a Git checkout; nothing was deleted: $Checkout"
         }
 
@@ -104,30 +114,36 @@ try {
     Invoke-Git @('-C', $Checkout, 'sparse-checkout', 'set', $BridgeRelativePath, $WindowsToolsRelativePath)
 
     if (-not (Test-Path -LiteralPath $BridgeLauncher)) {
-        throw "The latest Git checkout does not contain $BridgeRelativePath\run-bridge.ps1; refusing to start an older local copy."
+        throw "The latest Git checkout does not contain $BridgeRelativePath\$BridgeLauncherName; refusing to start an older local copy."
     }
 
-    # Once the bootstrap is merged to main, keep the persistent local copy in sync too.
+    # Keep the persistent local bootstrap copy in sync with the selected branch.
     # This file is the only manually installed launcher; all application code comes from Git.
     $BootstrapSource = Join-Path $Checkout 'tools\windows\run-bridge-from-git.ps1'
     if (Test-Path -LiteralPath $BootstrapSource) {
         $sourceHash = (Get-FileHash -LiteralPath $BootstrapSource -Algorithm SHA256).Hash
         $currentScript = $MyInvocation.MyCommand.Path
-        $currentHash = if (Test-Path -LiteralPath $currentScript) { (Get-FileHash -LiteralPath $currentScript -Algorithm SHA256).Hash } else { '' }
+        $currentHash = ''
+        if (Test-Path -LiteralPath $currentScript) {
+            $currentHash = (Get-FileHash -LiteralPath $currentScript -Algorithm SHA256).Hash
+        }
         if ($sourceHash -ne $currentHash) {
             $temporaryBootstrap = $PersistentBootstrap + '.new'
             Copy-Item -LiteralPath $BootstrapSource -Destination $temporaryBootstrap -Force
             Move-Item -LiteralPath $temporaryBootstrap -Destination $PersistentBootstrap -Force
-            Write-Host 'Bootstrap updated from main; restarting with the Git version.'
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PersistentBootstrap
+            Write-Host 'Bootstrap updated from the selected branch; restarting with the Git version.'
+            $restartArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PersistentBootstrap)
+            if ($Staging) { $restartArgs += '-Staging' }
+            $restartArgs += @('-Branch', $Branch)
+            & powershell.exe @restartArgs
             exit $LASTEXITCODE
         }
     }
 
     # Do not launch a duplicate Bridge while a previous instance is serving on port 8787.
-    $ExistingListener = Get-NetTCPConnection -State Listen -LocalPort 8787 -ErrorAction SilentlyContinue | Select-Object -First 1
+    $ExistingListener = Get-NetTCPConnection -State Listen -LocalPort $BridgePort -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($ExistingListener) {
-        Write-Host "A service is already listening on local port 8787 (PID $($ExistingListener.OwningProcess))."
+        Write-Host "A service is already listening on local port $BridgePort (PID $($ExistingListener.OwningProcess))."
         Write-Host 'Refusing to start a duplicate Bridge. Stop the existing instance before restarting from Git.'
         exit 0
     }
@@ -161,8 +177,11 @@ try {
         [System.IO.File]::WriteAllText($RequirementsMarker, $CurrentRequirementsHash, [System.Text.Encoding]::ASCII)
     }
 
-    $Commit = (& git -C $Checkout rev-parse --short HEAD | Select-Object -First 1).Trim()
-    Write-Host "VOOM_SYSTEM Bridge source: main@$Commit"
+    $Commit = (& git -C $Checkout rev-parse --short HEAD).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not determine the checked-out Bridge source revision.'
+    }
+    Write-Host "VOOM_SYSTEM Bridge source: $Branch@$Commit"
     Write-Host 'Mode: read-only; this launcher does not enable order execution.'
     Write-Host 'Starting the tenant-guarded MT5 Bridge. Stop it with Ctrl+C.'
 
