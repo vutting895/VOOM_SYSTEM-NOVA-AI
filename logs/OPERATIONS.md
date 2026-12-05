@@ -870,3 +870,15 @@ Append-only integration history. Timestamps are UTC. Never record bearer tokens,
 - Consequence: fresh authenticated Demo account, quotes, positions, orders and instrument contract/tick specifications remain unavailable. Do not claim current balance USD 30 or stable Bridge connectivity.
 - Next dependency: provision/recover the approved isolated read-only Bridge runtime with a supported Python environment and tenant config through the governed setup path; then validate authenticated GET account/quotes/history and full snapshot provenance before Risk Gateway integration. No dispatch path until all gates pass.
 - Safety flags remain ordersEnabled=false, executionEnabled=false, liveTradingEnabled=false.
+
+
+## 2026-12-05T16:16:41.517Z — WO-2026-12-05-002 NOVA identity ownership documentation
+
+- **Repository:** `vutting895/VOOM_SYSTEM-NOVA-AI`; **branch:** `main`.
+- **Main before operation:** `17bac2f2f2d1414284e094a77a9cb063bea1957c`.
+- **Work Order:** [WO-2026-12-05-002](https://github.com/vutting895/voom-shared-contracts/blob/main/work-orders/WO-2026-12-05-002-identity-governance-ownership-contract-devtest.md).
+- Updated `WORK_ORDER_INSTRUCTIONS.md`, `docs/governance/REPOSITORY-OWNERSHIP-MATRIX.md`, `docs/architecture/VOOM-ECOSYSTEM-TARGET-ARCHITECTURE.md`, and `docs/workstreams/security-identity/README.md` to reflect the owner-approved split: NOVA = Governance / Supabase Identity Integration / Gateway; WS-06 = Shared Auth/RBAC / Service Registry.
+- Canonical contract: https://github.com/vutting895/voom-shared-contracts/blob/main/architecture/VOOM-IDENTITY-GOVERNANCE-OWNERSHIP-CONTRACT-v1.0.md
+- Read-only inventory found no dedicated WS-06 repository/service in the current GitHub search. This remains a discovery dependency; no repository or runtime was assumed.
+- Documentation read-back and exact resulting commit verification pending in this record.
+- No NOVA runtime/source behavior, Gateway routes, Supabase Auth/RLS/schema, secrets, permissions, deployment, paid service, broker write or trading setting changed. `ordersEnabled=false`, `executionEnabled=false`, `liveTradingEnabled=false`.
