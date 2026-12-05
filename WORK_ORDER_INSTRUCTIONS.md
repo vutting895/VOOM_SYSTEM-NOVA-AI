@@ -19,7 +19,7 @@ Before every task, including recurring, agent-driven, or automated work:
 
 ## NOVA ownership and safety boundaries
 
-- NOVA owns the user-facing UI/dashboard, Supabase authentication/session flow, the single NOVA Remote MCP Gateway, AI Provider Gateway/general platform orchestration, Knowledge service, read-only broker data access, and trading risk/execution safety controls.
+- NOVA owns the user-facing UI/dashboard, Supabase human identity integration and session-verification boundary, the single NOVA Remote MCP Gateway, AI Provider Gateway/general platform orchestration, Knowledge service, read-only broker data access, and trading risk/execution safety controls. WS-06 Shared Services owns shared Auth/RBAC, tenant/BU membership and grants, and the canonical Service Registry.
 - Datacenter is the sole owner of research and learning computation and authoritative research lineage: data/quality, features/labels, SMC, Elliott Wave, strategy research/optimization, backtesting, walk-forward research, model training, evaluation, and model registry.
 - Route Datacenter work only through the existing authenticated NOVA Remote MCP Gateway and the single Datacenter MCP endpoint. Do not create a second Gateway, browser-direct Datacenter access, or duplicate authoritative research storage.
 - Preserve legacy NOVA modules until a verified Datacenter replacement, caller parity, rollback plan, and consolidated tests are evidenced.
@@ -142,3 +142,16 @@ The central registry defines approval and scope. This local file adds NOVA-speci
 - Any unknown currency/denomination, contract/tick-value, stale account/quote/position/order snapshot, missing SL, missing cost estimate, missing day-start snapshot, or reconciliation ambiguity must fail closed.
 - These are risk-policy ceilings, not promises that a minimum lot can be traded safely. If broker minimum volume exceeds the 1% loss cap, reject the trade; never round lot size upward to meet minimum volume.
 - These values are policy requirements to implement and test, not evidence that the current Risk Gateway enforces them. They do not authorize Live Trading.
+
+
+## Owner-approved identity governance split — WO-2026-12-05-002
+
+- Canonical contract: https://github.com/vutting895/voom-shared-contracts/blob/main/architecture/VOOM-IDENTITY-GOVERNANCE-OWNERSHIP-CONTRACT-v1.0.md
+- Central Work Order: https://github.com/vutting895/voom-shared-contracts/blob/main/work-orders/WO-2026-12-05-002-identity-governance-ownership-contract-devtest.md
+- NOVA owns ecosystem identity/security governance, Supabase human identity integration/session verification, and the single canonical API/MCP Gateway.
+- WS-06 Shared Services owns shared Auth/RBAC, authoritative tenant/BU membership, roles, permissions/capabilities, grants, authorization decisions/revocation semantics, and the canonical Service Registry.
+- NOVA Gateway consumes and enforces WS-06 decisions; it does not invent grants or own the authoritative membership/permission store.
+- Core Brain and other services consume trusted identity/authorization context. Their local policies may deny more but must never elevate a WS-06 denial.
+- Client headers, user-editable metadata, coarse profile roles, Project Registry metadata and agent/model outputs are not authorization grants.
+- Do not create a second Gateway, new authorization database, RBAC service or Service Registry. Inventory and reuse existing systems first.
+- This is a documentation/contract and Core Brain Dev/Test validation Work Order only. It does not authorize NOVA runtime changes, Supabase Auth/RLS/schema/secrets/permissions changes, deployment, paid services or trading execution. NOVA remains main-only; all three trading locks remain false.
