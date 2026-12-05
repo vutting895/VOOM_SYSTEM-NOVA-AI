@@ -1,5 +1,6 @@
 import { getNovaSkill, listNovaSkills } from "./skill-registry.js";
 import { getMarketingSkill, getMarketingSkillFile, listMarketingSkills, marketingSkillTools } from "./marketing-skill-registry.js";
+import { browserReadPage, browserReadPageTools } from "./browser-tools.js";
 import { buildMt5DatasetPayload, buildStableMt5IngestionId, callDatacenterTool, datacenterTools, isDatacenterTool } from "./datacenter-client.js";
 
 const ALLOWED_PROTOCOLS = new Set(["2025-03-26"]);
@@ -386,6 +387,7 @@ async function callTool(name,args,request,env,user) {
   if(name==="list_marketing_skills") return await listMarketingSkills(env);
   if(name==="get_marketing_skill") return await getMarketingSkill(args.skill_name,env);
   if(name==="get_marketing_skill_file") return await getMarketingSkillFile(args.skill_name,args.file_path,env);
+  if(name==="browser_read_page") return await browserReadPage(args,env);
   if(name==="list_workers") return {workers:["datacenter-learning","data-ingestion","feature","gen-ai","backtest","tuning","risk","portfolio","execution"].map(worker=>({worker,status:worker==="execution"?"disabled":worker==="datacenter-learning"?(env.DATACENTER_MCP_URL?"configured_external_mcp":"not_configured"):"prototype_or_local_module",liveExecutionEnabled:false})),note:"Datacenter is the centralized Learning Service; internal workers are not deployed as duplicate MCP servers."};
   if(name==="list_strategy_registry") {
     const r=await fetch(env.SUPABASE_URL+"/rest/v1/ai_strategies?select=strategy_key,display_name,version,lifecycle_status,trading_mode,backtest_passed,out_of_sample_passed,demo_passed,risk_review_passed&order=created_at.desc&limit=100",{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:request.headers.get("Authorization"),Accept:"application/json"}});
@@ -460,7 +462,10 @@ export const tools=[
 ];
 
 export function getAvailableTools(env) {
-  return env.GITHUB_READ_TOKEN ? [...tools, ...marketingSkillTools] : tools;
+  const available = [...tools];
+  if (env.GITHUB_READ_TOKEN) available.push(...marketingSkillTools);
+  if (env.BROWSER) available.push(...browserReadPageTools);
+  return available;
 }
 
 
