@@ -1,7 +1,7 @@
 export const browserReadPageTools = [
   {
     name: "browser_read_page",
-    description: "Use Cloudflare Browser Run's managed Playwright runner to read a public HTTPS page. Navigates and extracts title, visible text, and links only; no clicks, form submissions, downloads, or writes.",
+    description: "Use Cloudflare Browser Run Quick Actions to extract a public HTTPS webpage as Markdown. Read-only content extraction; no clicks, form submissions, downloads, or writes. This is not an interactive Playwright session.",
     inputSchema: {
       type: "object",
       properties: {
@@ -53,62 +53,26 @@ function safePublicUrl(value) {
 }
 
 export async function browserReadPage(args, env) {
-  if (!env.BROWSER || typeof env.BROWSER.script !== "function") {
+  if (!env.BROWSER || typeof env.BROWSER.quickAction !== "function") {
     throw new Error("browser_binding_not_configured");
   }
   const url = safePublicUrl(args?.url);
   const maxChars = Math.min(8000, Math.max(500, Number(args?.max_chars) || 4000));
-  const code = [
-    "async ({ page }) => {",
-    "  const targetUrl = " + JSON.stringify(url) + ";",
-    "  const maxChars = " + maxChars + ";",
-    "  const safeRequest = (raw) => {",
-    "    try {",
-    "      const u = new URL(raw);",
-    "      const h = u.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');",
-    "      if (u.protocol !== 'https:' || (u.port && u.port !== '443')) return false;",
-    "      if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal') || h === 'metadata' || h === 'metadata.google.internal' || h.includes(':')) return false;",
-    "      const p = h.split('.');",
-    "      if (p.length === 4 && p.every(x => /^\\d+$/.test(x))) {",
-    "        const [a,b,c,d] = p.map(Number);",
-    "        if ([a,b,c,d].some(x => x > 255)) return false;",
-    "        if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113) || (a === 255 && b === 255 && c === 255 && d === 255)) return false;",
-    "      }",
-    "      return true;",
-    "    } catch { return false; }",
-    "  };",
-    "  await page.route('**/*', async route => safeRequest(route.request().url()) ? route.continue() : route.abort());",
-    "  const response = await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });",
-    "  const title = await page.title();",
-    "  const finalUrl = page.url();",
-    "  const text = await page.locator('body').innerText({ timeout: 8000 }).catch(() => '');",
-    "  const links = await page.locator('a[href]').evaluateAll(nodes => nodes.slice(0, 25).map(a => ({ text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 120), url: a.href })).filter(x => x.url.startsWith('https://')));",
-    "  return { title, url: finalUrl, http_status: response ? response.status() : null, text: String(text).slice(0, maxChars), links };",
-    "}",
-  ].join("\n");
-
-  const response = await env.BROWSER.script(code, {
-    library: "playwright",
-    keepAlive: 30_000,
-    timeout: 20_000,
-  });
-  const sessionId = response.headers.get("cf-browser-session-id");
-  try {
-    if (!response.ok) {
-      if (response.status === 429) throw new Error("browser_free_quota_or_rate_limit_reached");
-      throw new Error("browser_run_request_failed");
-    }
-    const payload = await response.json();
-    if (!payload?.success || !payload.result) throw new Error("browser_run_result_invalid");
-    return {
-      status: "ok",
-      execution_mode: "read-only",
-      browser: "Cloudflare Browser Run / Playwright",
-      ...payload.result,
-    };
-  } finally {
-    if (sessionId && typeof env.BROWSER.closeSession === "function") {
-      try { await env.BROWSER.closeSession(sessionId); } catch {}
-    }
+  const response = await env.BROWSER.quickAction("markdown", { url });
+  if (!response?.ok) {
+    if (response?.status === 429) throw new Error("browser_free_quota_or_rate_limit_reached");
+    throw new Error("browser_run_quick_action_failed");
   }
+  const payload = await response.json();
+  if (!payload?.success || typeof payload.result !== "string") {
+    throw new Error("browser_run_result_invalid");
+  }
+  return {
+    status: "ok",
+    execution_mode: "read-only",
+    browser: "Cloudflare Browser Run Quick Actions",
+    url,
+    markdown: payload.result.slice(0, maxChars),
+    truncated: payload.result.length > maxChars,
+  };
 }
