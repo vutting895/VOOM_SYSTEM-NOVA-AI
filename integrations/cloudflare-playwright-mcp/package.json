@@ -12,8 +12,8 @@
   },
   "license": "Apache-2.0",
   "scripts": {
-    "build": "tsc",
-    "deploy": "wrangler deploy"
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@cloudflare/playwright-mcp": "^0.0.5"
