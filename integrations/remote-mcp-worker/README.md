@@ -22,6 +22,19 @@ Health: `https://voom-system-mcp.suwapat787.workers.dev/health`
 - `list_nova_skills` — discover capability metadata by domain; all entries are catalog-only.
 - `get_nova_skill` — inspect one skill definition by ID. Neither tool executes skills, changes code, accesses repositories, or grants permissions.
 
+## Optional read-only Cloud Browser (Playwright runner)
+
+The Worker includes a `browser_read_page` tool that uses Cloudflare Browser Run's managed Playwright runner through the `BROWSER` Worker binding. It does not install Playwright or Chrome on Windows and does not require a separate MCP server.
+
+- The tool is listed only when the `BROWSER` binding exists.
+- Phase 1 is read-only: public HTTPS navigation, visible text, page title, and links. It does not click, fill forms, submit, download, or write.
+- Private/local hostnames and private IP literals are blocked both before navigation and for page subrequests.
+- Each task uses a short session and attempts to close it immediately.
+- Workers Free includes 10 browser minutes per day, up to 3 concurrent browsers, and one new browser session every 20 seconds. The tool should be used on-demand and must not be treated as unlimited. See Cloudflare Browser Run pricing and limits.
+- Configure the `BROWSER` binding on the staging Worker only for initial validation. Do not add it to Production until separately approved.
+
+This is a Cloudflare-managed Playwright runner exposed through the existing MCP Worker, not the standalone `@playwright/mcp` package.
+
 ## Optional private Marketing Skill registry
 
 The Worker can expose three additional read-only tools: `list_marketing_skills`, `get_marketing_skill`, and `get_marketing_skill_file`. They are not listed unless the Cloudflare Worker secret `GITHUB_READ_TOKEN` is configured.
