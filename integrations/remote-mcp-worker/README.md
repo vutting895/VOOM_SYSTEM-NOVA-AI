@@ -22,6 +22,16 @@ Health: `https://voom-system-mcp.suwapat787.workers.dev/health`
 - `list_nova_skills` — discover capability metadata by domain; all entries are catalog-only.
 - `get_nova_skill` — inspect one skill definition by ID. Neither tool executes skills, changes code, accesses repositories, or grants permissions.
 
+## Optional private Marketing Skill registry
+
+The Worker can expose three additional read-only tools: `list_marketing_skills`, `get_marketing_skill`, and `get_marketing_skill_file`. They are not listed unless the Cloudflare Worker secret `GITHUB_READ_TOKEN` is configured.
+
+- Create a fine-grained GitHub token restricted to the private `VOOM_AUTONOMOUS_MARKETING` repository with **Contents: Read-only** and Metadata read access only.
+- Store it as the Cloudflare Worker secret `GITHUB_READ_TOKEN`; never commit it or pass it through model-controlled arguments.
+- Optional Worker variable `GITHUB_SKILLS_REF` selects the branch. It defaults to `main`. For staging before the skill migration PR is merged, use `feature/cloud-skills-registry-20261205`; after merge, switch to `main`.
+- The tools read only the manifest-listed files. They return skill instructions or supporting source text; they never execute scripts.
+- Without the secret, the Marketing Skill tools are omitted from `tools/list` and calls fail closed.
+
 ## MCP tools
 - `system_status` — authenticated status, execution disabled.
 - `list_workers` — module inventory, explicitly labeling Python prototypes.
