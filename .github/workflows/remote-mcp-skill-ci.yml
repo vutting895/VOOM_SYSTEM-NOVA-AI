@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "integrations/remote-mcp-worker/**"
+      - "integrations/cloudflare-playwright-mcp/**"
       - ".github/workflows/remote-mcp-skill-ci.yml"
   workflow_dispatch:
 
@@ -31,3 +32,12 @@ jobs:
           node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const config=JSON.parse(fs.readFileSync("integrations/remote-mcp-worker/wrangler.jsonc","utf8")); assert.equal(config.env.staging.name,"voom-system-mcp-staging"); assert.equal(config.env.staging.browser.binding,"BROWSER"); assert.equal(config.browser,undefined);'
       - name: Run Remote MCP tests
         run: node --test integrations/remote-mcp-worker/tests/*.test.mjs
+      - name: Install official Cloudflare Playwright MCP template dependencies
+        working-directory: integrations/cloudflare-playwright-mcp
+        run: npm ci --no-audit --no-fund
+      - name: Test Browser MCP bearer authorization
+        working-directory: integrations/cloudflare-playwright-mcp
+        run: npm test
+      - name: Build Browser MCP Worker without deploying
+        working-directory: integrations/cloudflare-playwright-mcp
+        run: npm run build
