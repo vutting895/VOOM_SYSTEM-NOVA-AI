@@ -18,10 +18,11 @@
 
 | Workstream | Primary governance owner | Execution ownership |
 |---|---|---|
-| Security & Identity | Command Center | Each repository implements its own approved controls; central standards govern |
+| Security & Identity | NOVA Command Center (ecosystem governance) | NOVA owns Supabase identity integration and Gateway; WS-06 Shared Services owns shared Auth/RBAC and Service Registry; each consumer enforces its own approved controls |
 | Infrastructure & DevOps | Command Center | Runtime/repository owners operate their own infrastructure within approved policy |
 | Knowledge Center | Command Center | Documentation owners contribute; Datacenter retains research/model lineage |
 | QA & Testing | Command Center defines shared standards | Each repository tests its own code; cross-repo integration tests are coordinated centrally |
+| Shared Auth/RBAC & Service Registry | WS-06 Shared Services | Owns tenant/BU membership, roles, grants, authorization decisions and canonical service records; repository/service location remains to be verified |
 
 ## Required reporting
 
@@ -36,3 +37,7 @@ Every report must identify the actual repository full name and URL, branch, comm
 - Affiliate remains separate and must not inherit NOVA or VOOM AI work status.
 
 Repository visibility or account ownership is not proof of ecosystem membership. Update this matrix only with current main-branch and dependency evidence.
+
+## Owner-approved identity boundary — WO-2026-12-05-002
+
+NOVA owns Governance, Supabase Identity Integration and the canonical Gateway. WS-06 Shared Services owns shared Auth/RBAC and the Service Registry. This approved split supersedes any earlier wording that placed all identity, authorization and registry responsibilities solely under the Command Center. See the canonical contract in VOOM Shared Contracts: https://github.com/vutting895/voom-shared-contracts/blob/main/architecture/VOOM-IDENTITY-GOVERNANCE-OWNERSHIP-CONTRACT-v1.0.md. WS-06 is an accountable workstream; a dedicated repository/service has not yet been verified.
