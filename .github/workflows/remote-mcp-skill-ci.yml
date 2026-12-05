@@ -25,5 +25,6 @@ jobs:
         run: |
           node --check integrations/remote-mcp-worker/src/index.js
           node --check integrations/remote-mcp-worker/src/marketing-skill-registry.js
+          node --check integrations/remote-mcp-worker/src/browser-tools.js
       - name: Run Remote MCP tests
         run: node --test integrations/remote-mcp-worker/tests/*.test.mjs
