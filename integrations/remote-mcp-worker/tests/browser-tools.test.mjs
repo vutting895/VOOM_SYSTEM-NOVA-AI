@@ -3,15 +3,16 @@ import assert from "node:assert/strict";
 import { browserReadPage, browserReadPageTools } from "../src/browser-tools.js";
 import { getAvailableTools } from "../src/index.js";
 
-test("Browser Run tool is hidden until a Browser binding exists", () => {
+test("Browser Run Quick Action tool is hidden until a Browser binding exists", () => {
   assert.equal(getAvailableTools({}).some(tool => tool.name === "browser_read_page"), false);
-  assert.equal(getAvailableTools({ BROWSER: { script() {} } }).some(tool => tool.name === "browser_read_page"), true);
+  assert.equal(getAvailableTools({ BROWSER: { quickAction() {} } }).some(tool => tool.name === "browser_read_page"), true);
   assert.equal(browserReadPageTools[0].name, "browser_read_page");
+  assert.match(browserReadPageTools[0].description, /not an interactive Playwright session/);
 });
 
-test("browserReadPage rejects non-HTTPS and private/local destinations before launching a browser", async () => {
+test("browserReadPage rejects non-HTTPS and private/local destinations before launching Quick Actions", async () => {
   let calls = 0;
-  const env = { BROWSER: { script: async () => { calls++; } } };
+  const env = { BROWSER: { quickAction: async () => { calls++; } } };
   await assert.rejects(() => browserReadPage({ url: "http://example.com" }, env), /public_https/);
   await assert.rejects(() => browserReadPage({ url: "https://127.0.0.1" }, env), /private_host_blocked/);
   await assert.rejects(() => browserReadPage({ url: "https://192.168.1.1" }, env), /private_host_blocked/);
@@ -19,43 +20,38 @@ test("browserReadPage rejects non-HTTPS and private/local destinations before la
   assert.equal(calls, 0);
 });
 
-test("browserReadPage uses the managed Playwright runner and closes the short-lived session", async () => {
-  let scriptCode = "";
-  let scriptOptions;
-  let closedSession = "";
+test("browserReadPage uses the supported Markdown Quick Action and bounds output", async () => {
+  let action = "";
+  let options;
   const env = {
     BROWSER: {
-      async script(code, options) {
-        scriptCode = code;
-        scriptOptions = options;
-        return new Response(JSON.stringify({
-          success: true,
-          result: {
-            title: "Example Domain",
-            url: "https://example.com/",
-            http_status: 200,
-            text: "Example content",
-            links: [{ text: "More", url: "https://example.com/more" }],
-          },
-        }), {
+      async quickAction(name, args) {
+        action = name;
+        options = args;
+        return new Response(JSON.stringify({ success: true, result: "# Example Domain\n\n" + "x".repeat(1500) }), {
           status: 200,
-          headers: { "Content-Type": "application/json", "cf-browser-session-id": "session-123" },
+          headers: { "Content-Type": "application/json" },
         });
       },
-      async closeSession(id) { closedSession = id; },
     },
   };
   const result = await browserReadPage({ url: "https://example.com", max_chars: 1200 }, env);
+  assert.equal(action, "markdown");
+  assert.deepEqual(options, { url: "https://example.com/" });
   assert.equal(result.status, "ok");
   assert.equal(result.execution_mode, "read-only");
-  assert.equal(result.title, "Example Domain");
-  assert.equal(result.http_status, 200);
-  assert.match(scriptCode, /page\.goto/);
-  assert.match(scriptCode, /page\.route/);
-  assert.match(scriptCode, /https:\/\/example\.com/);
-  assert.equal(scriptOptions.library, "playwright");
-  assert.equal(scriptOptions.timeout, 20_000);
-  assert.equal(closedSession, "session-123");
+  assert.equal(result.browser, "Cloudflare Browser Run Quick Actions");
+  assert.equal(result.markdown.length, 1200);
+  assert.equal(result.truncated, true);
+});
+
+test("browserReadPage reports quota exhaustion and invalid responses", async () => {
+  await assert.rejects(() => browserReadPage({ url: "https://example.com" }, {
+    BROWSER: { quickAction: async () => new Response("quota", { status: 429 }) },
+  }), /quota_or_rate_limit/);
+  await assert.rejects(() => browserReadPage({ url: "https://example.com" }, {
+    BROWSER: { quickAction: async () => new Response(JSON.stringify({ success: false }), { status: 200 }) },
+  }), /result_invalid/);
 });
 
 test("browserReadPage fails closed when Browser Run is not configured", async () => {
