@@ -26,5 +26,8 @@ jobs:
           node --check integrations/remote-mcp-worker/src/index.js
           node --check integrations/remote-mcp-worker/src/marketing-skill-registry.js
           node --check integrations/remote-mcp-worker/src/browser-tools.js
+      - name: Verify staging-only Browser Run binding
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const config=JSON.parse(fs.readFileSync("integrations/remote-mcp-worker/wrangler.jsonc","utf8")); assert.equal(config.env.staging.name,"voom-system-mcp-staging"); assert.equal(config.env.staging.browser.binding,"BROWSER"); assert.equal(config.browser,undefined);'
       - name: Run Remote MCP tests
         run: node --test integrations/remote-mcp-worker/tests/*.test.mjs
