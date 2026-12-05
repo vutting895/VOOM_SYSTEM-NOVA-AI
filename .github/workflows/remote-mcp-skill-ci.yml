@@ -1,0 +1,29 @@
+name: Remote MCP Skill Registry CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "integrations/remote-mcp-worker/**"
+      - ".github/workflows/remote-mcp-skill-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-mcp-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Worker module syntax
+        run: |
+          node --check integrations/remote-mcp-worker/src/index.js
+          node --check integrations/remote-mcp-worker/src/marketing-skill-registry.js
+      - name: Run Remote MCP tests
+        run: node --test integrations/remote-mcp-worker/tests/*.test.mjs
