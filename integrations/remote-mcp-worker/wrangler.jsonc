@@ -6,5 +6,14 @@
   "workers_dev": true,
   "observability": {
     "enabled": true
+  },
+  "env": {
+    "staging": {
+      "name": "voom-system-mcp-staging",
+      "workers_dev": true,
+      "browser": {
+        "binding": "BROWSER"
+      }
+    }
   }
 }
